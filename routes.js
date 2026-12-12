@@ -21,7 +21,7 @@ export const departments = {
  'departments/ecg':'تخطيط القلب وإيكو القلب','departments/abr':'تخطيط السمع ABR'
 }
 export const legal = {privacy:'سياسة الخصوصية',terms:'الشروط والأحكام',cookies:'سياسة ملفات تعريف الارتباط',sitemap:'خريطة الموقع'}
-export const pages = {'':'الرئيسية',en:'English patient guide',...Object.assign({},...Object.values(groups)),awareness:'التوعية الطبية',contact:'اتصل بنا',...legal,...departments,...Object.fromEntries(labPaths.map((k,i)=>[k,labs[i]])),
+export const pages = {'':'الرئيسية',en:'English patient guide',...Object.assign({},...Object.values(groups)),packages:'باقات الفحوصات',studies:'الدراسات والأبحاث',awareness:'التوعية الطبية',contact:'اتصل بنا',...legal,...departments,...Object.fromEntries(labPaths.map((k,i)=>[k,labs[i]])),
  ...Object.fromEntries(Object.entries(scans).map(([k,v])=>['radiology/'+k,v]))}
 export const admin = ['الصفحات','الشرائح والصور','الأقسام','الأشعة','المختبرات والتحاليل','العيادات','الأطباء','الحجوزات','الزيارات المنزلية','طلبات التقارير','النتائج الطبية','الشكاوى','الاستبيانات','الوظائف والطلبات','المقالات','الأخبار','الفيديوهات','المؤتمرات','الدوام','التواصل','المستخدمون والصلاحيات','الإعدادات ومحركات البحث','سجل العمليات','النسخ الاحتياطي']
 export const slides = [

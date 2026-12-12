@@ -297,3 +297,16 @@ test('Decorative icons have distinct paths and accessible surrounding labels',as
  assert.equal(new Set(icons).size,5)
  for(const icon of icons)assert.match(icon,/aria-hidden="true".*<path d="M/)
 })
+
+test('V6 section order, navigation and clinic entries',()=>{
+ const home=readFileSync('dist/index.html','utf8')
+ let previous=-1
+ for(const id of ['mast','ticker','hero','intro6','pillars','service6','quick6','insurer','certificate','consult6','editorial6','circles6','stats6','high6','map6','footgrid']){
+  const index=home.indexOf(id,previous+1)
+  assert.ok(index>previous,id)
+  previous=index
+ }
+ assert.equal(home.match(/data-clinic=/g).length,5)
+ assert.equal(home.match(/class="dot"/g).length,11)
+ for(const href of ['/studies','/packages','/results','/home-visit','/survey','/request-report','tel:+967776655889','mailto:almamooncenter@gmail.com'])assert.ok(home.includes('href="'+href+'"'))
+})

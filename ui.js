@@ -75,3 +75,30 @@ find('#finder')?.addEventListener('input',filterDirectory)
 for(const el of all('nav details')){
  el.addEventListener('toggle',()=>{if(el.open)all('nav details').forEach(other=>{if(other!==el)other.open=false})})
 }
+for(const link of all('[data-clinic]'))link.hash='clinic-'+encodeURIComponent(link.dataset.clinic)
+for(const rail of all('.ticker .wrap>div,.rail6,.consult6 .row6')){
+ let pause=false
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ rail.addEventListener('pointerenter',()=>pause=true)
+ rail.addEventListener('pointerleave',()=>pause=false)
+ rail.addEventListener('touchstart',()=>pause=true,{passive:true})
+ const toggle=document.createElement('button')
+ toggle.className='rail-toggle'
+ function state(active){
+  toggle.textContent=active?'Ⅱ':'▶'
+  toggle.setAttribute('aria-label',active?'إيقاف الحركة':'تشغيل الحركة')
+  toggle.dataset.run=active?'1':'0'
+ }
+ state(!reduced.matches)
+ toggle.onclick=()=>state(toggle.dataset.run!=='1')
+ rail.after(toggle)
+ const adjust=()=>toggle.hidden=rail.scrollWidth<=rail.clientWidth+2
+ new ResizeObserver(adjust).observe(rail)
+ new MutationObserver(adjust).observe(rail,{childList:true})
+ adjust()
+ setInterval(()=>{
+  if(toggle.hidden||toggle.dataset.run!=='1'||pause||document.hidden||rail.matches(':focus-within'))return
+  const end=Math.abs(rail.scrollLeft)+rail.clientWidth>=rail.scrollWidth-3
+  rail.scrollTo({left:end?0:rail.scrollLeft-rail.firstElementChild.offsetWidth-16,behavior:'smooth'})
+ },4500)
+}

@@ -1,3 +1,5 @@
+import {locationBlock} from './center.js'
+import {days} from './catalog.js'
 import {glyph as g} from './symbols.js'
 import {visitorQuestions} from './visitor.js'
 import {cover} from './gallery.js'
@@ -6,43 +8,53 @@ import {medical} from './medical.js'
 import {name,address,groups,pages,legal,departments,labs,slides,admin} from './routes.js'
 const link=(k,t=pages[k],c='')=>`<a class="${c}" href="/${k}">${t}</a>`
 const links=obj=>Object.keys(obj).map(k=>link(k)).join('')
-const brand=`<a class="brand" href="/"><img width="72" height="72" src="/brand.webp" alt=""><span>${name}<small>تشخيص سليم... لعلاج آمن</small></span></a>`
+const brand=`<a class="brand" href="/"><img width="72" height="72" src="/brand.webp" alt=""><span>${name}<small>Al-Mamoun Medical Diagnostic Center</small></span></a>`
 const phones=`<a href="tel:8000096">${g('phone',16)}<span>المجاني</span> <bdi>8000096</bdi></a><a href="tel:+967780000254">${g('headset',17)}<span>خدمة العملاء</span> <bdi>780000254</bdi></a>`
 const menu=Object.entries(groups).map(([title,list],i)=>`<details class="${[1,2].includes(i)?'mega':''}"><summary>${title}${g('down',15)}</summary><div>${Object.keys(i===1?{...list,...departments}:list).map(k=>link(k,g(k,18)+pages[k])).join('')}</div></details>${i===2?link('awareness'):''}`).join('')
-const header=`<div class="top"><div class="wrap">${link('contact',g('pin',16)+'<span>'+address+'</span>')}${phones}<span class="always" data-hours>${g('clock',16)}مفتوح 24 ساعة</span><span id="top-social"></span><a id="lang" lang="en" href="/en">English</a></div></div>
-<header><div class="wrap">${brand}<button id="toggle" aria-label="القائمة الرئيسية" aria-controls="nav" aria-expanded="false">${g('menu',25)}</button>
+const header=`<div class="mast"><div class="wrap">
+<a id="lang" lang="en" href="/en">English</a>
+<div class="mast-center">${link('booking',g('booking',19)+' احجز موعدك','btn')}<strong>تشخيص سليم ... لعلاج آمن</strong></div>
+<div class="mast-left"><div class="toplinks6"><a href="mailto:almamooncenter@gmail.com" aria-label="البريد الإلكتروني">✉</a> <a href="tel:8000096">الرقم المجاني <bdi>8000096</bdi></a> <span id="top-social"></span></div>${brand}</div>
+</div></div><header><div class="wrap"><button id="toggle" aria-label="القائمة الرئيسية" aria-controls="nav" aria-expanded="false">${g('menu',26)}</button>
 <nav id="nav" aria-label="التنقل الرئيسي">${link('')}${menu}${link('contact')}</nav>
-<button id="search" aria-label="بحث">${g('search')}</button>
-${link('results',g('results',19)+'نتائجي','outline')}${link('booking',g('booking',19)+'احجز موعداً','btn')}</div></header>
-<dialog aria-label="البحث في الموقع"><form method="dialog"><button aria-label="إغلاق البحث">${g('close')}</button></form><label>ما الذي تبحث عنه؟<input type="search" placeholder="اسم الطبيب أو الفحص أو القسم" autofocus></label><div id="matches">${links(pages)}</div></dialog>`
-const footer=`<footer><div class="wrap columns"><section>${brand}<p>الأشعة والمختبرات والعيادات الطبية في جولة تعز بصنعاء.</p>${link('videos',g('video')+' تعرّف على المركز','watch')}</section><section><h3>دليل المركز</h3>${links({'':1,about:1,departments:1,radiology:1,laboratory:1,clinics:1,careers:1})}</section><section><h3>الخدمات الإلكترونية</h3>${links(groups['الخدمات الإلكترونية'])}</section><section class="reach"><h3>تواصل معنا</h3>${link('contact',g('pin',18)+address)}${phones}<span data-hours>${g('clock',18)}مفتوح يومياً على مدار الساعة</span>${link('contact','الخريطة والاتجاهات '+g('left',18),'watch')}</section></div><div class="wrap" id="social"></div><div class="wrap bottom">© ${name}${links(legal)}</div></footer>`
+<button id="search" aria-label="بحث">${g('search')}</button></div></header>
+<dialog aria-label="البحث في الموقع"><form method="dialog"><button aria-label="إغلاق البحث">${g('close')}</button></form><label>ما الذي تبحث عنه؟<input type="search" placeholder="اسم الطبيب أو الفحص أو القسم" autofocus></label><div id="matches">${links(pages)}</div></dialog>
+<div class="ticker"><div class="wrap"><b>${g('pulse')} خدماتنا</b><div>${links({...departments,clinics:1,...groups['الخدمات الإلكترونية']})}</div></div></div>`
+const footer=`<footer><div class="wrap footgrid"><section><h3>نبذة مختصرة عن المركز</h3><p>يقدّم مركز المأمون الطبي التشخيصي في صنعاء خدمات الأشعة والتحاليل المخبرية والعيادات الاستشارية على مدار الأسبوع.</p><h3>البريد الإلكتروني</h3><a href="mailto:almamooncenter@gmail.com">almamooncenter@gmail.com</a></section>
+<section><h3>منصات التواصل الاجتماعي</h3><div id="social"></div>${link('contact','تواصل مع المركز')}<h3>طرق الدفع الإلكتروني</h3><div id="paylinks"><a href="tel:+967780000254">استفسر عن طرق الدفع المتاحة</a></div></section>
+<section>${brand}${phones}<a href="tel:+967776655889">التقارير والنتائج <bdi>776655889</bdi></a></section></div><div class="wrap bottom">© ${name}${links(legal)}</div></footer>`
 const cards=list=>`<div class="grid">${Object.keys(list).map(k=>link(k,g(k)+pages[k]+' <b>'+g('left',20)+'</b>','card')).join('')}</div>`
 const about='يجمع مركز المأمون الطبي التشخيصي في صنعاء خدمات الأشعة والمختبرات والعيادات الطبية في مكان واحد. يتولى فريق كل قسم إجراء الفحوصات ومراجعة النتائج لتزويد طبيبك بالمعلومات التي يحتاجها عند اختيار العلاج ومتابعته.'
 const primary=(k,label,icon=k,style='btn')=>link(k,g(icon,20)+label,style)
-const heroPhotos=['welcome','photo1','photo0','photo3']
-const quickItems=[
- ['booking','حجز موعد','اختر الفحص والوقت'],
- ['results','نتائج الفحوصات','حمّل تقريرك بأمان'],
- ['home-visit','زيارة منزلية','أرسل عنوان الزيارة'],
- ['request-report','اطلب تقريرك','احصل على نسخة إضافية']
-]
+const promos=Object.entries({...departments,clinics:pages.clinics}).map(([k,t],i)=>[k,t,['photo0','photo1','sample','welcome','photo2','ultrasound','photo3','photo2','echo','welcome','photo2'][i]])
+const clinics=[['الأطفال','الأطفال وحديثو الولادة'],['التغذية','التغذية العلاجية والحميات'],['القلب','القلب والباطنة والقسطرة القلبية'],['المخ والأعصاب','باطنة المخ والأعصاب'],['النساء','النساء والتوليد والعقم']]
+const strips6={
+ insurer:[['person','بطاقة التأمين'],['shield','صلاحية التغطية'],['results','طلب الطبيب'],['laboratory','الفحوصات المشمولة'],['phone','استفسر عن التغطية']],
+ certificate:[['person','هوية المراجع'],['laboratory','سلامة العينة'],['quality','مراجعة النتائج'],['shield','سرية البيانات'],['results','تسليم التقرير']]
+}
+const pillars=[['globe','الرؤية','أن نكون وجهة موثوقة للتشخيص الطبي في اليمن.'],['pulse','الرسالة','تقديم فحوصات دقيقة تساعد الطبيب في اختيار العلاج.'],['quality','الأهداف','تيسير الحجز وتنسيق الفحوصات وتسليم النتائج بأمان.'],['person','القيم','الدقة والأمانة واحترام خصوصية المراجع.']]
+const tiles=(items,cls)=>`<div class="row6 ${cls}">${items.map(([k,t,d,pic])=>link(k,(pic?`<img loading="lazy" alt="" src="/${pic}.webp">`:'')+g(k,36)+'<h3>'+t+'</h3><small>'+d+'</small>'+g('left',20),'box6')).join('')}</div>`
 function home(){
- return `<section class="hero" aria-label="خدمات المركز"><div class="wrap"><h1 class="sr-only">${name}</h1>
- ${slides.map(([t,s,d],i)=>`<article ${i?'hidden':''}><img src="/${heroPhotos[i]}.webp" width="${i?619:1360}" height="${i?619:907}" alt="${['صورة توضيحية لمراجعة مع أخصائية في غرفة التصوير','فحص عينة في المختبر','جهاز الرنين المغناطيسي','صورة توضيحية للاستقبال'][i]}" ${i?'loading="lazy"':'fetchpriority="high"'}><div class="hero-copy"><div class="eyebrow">${g('pulse',26)}${['مركز المأمون الطبي التشخيصي','المختبرات الطبية','الأشعة التشخيصية','زيارة المركز'][i]}</div><h2 class="hero-title">${t}<br><em>${s}</em></h2><p>${d}</p></div></article>`).join('')}
- <div class="actions">${primary('booking','احجز موعداً')}${link('departments','اكتشف خدماتنا'+g('left',19),'outline')}</div>
- <div class="controls"><button aria-label="السابق">${g('right',18)}</button>${slides.map((_,i)=>`<button class="dot" aria-label="شريحة ${i+1}"></button>`).join('')}<button aria-label="التالي">${g('left',18)}</button><button aria-label="إيقاف أو تشغيل">Ⅱ</button></div>
- </div></section>
- <div class="wrap quick">${quickItems.map(([k,t,detail])=>link(k,`<span class="tilemark">${g(k,30)}</span><span>${t}<small>${detail}</small></span><b>${g('left',18)}</b>`,'card')).join('')}</div>
- <section class="wrap content home-body"><div id="dynamic"></div>
- <div class="heading-row"><div><div class="eyebrow">الأقسام الطبية</div><h2>ما الخدمة التي تحتاجها؟</h2></div>${link('services','دليل الفحوصات '+g('left',19),'text-link')}</div>
- <div class="index-grid grid highlights">${['radiology','laboratory','clinics'].map((k,i)=>`<a href="/${k}" class="highlight"><div class="highlight-art">${cover(k)}<span class="tilemark">${g(k,28)}</span></div><div class="feature-copy"><h3>${pages[k]}</h3><p>${['تعرّف على أنواع التصوير، وما يحدث أثناء الفحص، وما تحتاج إلى تأكيده قبل الزيارة.','ابحث عن التحليل حسب نوعه وراجع متطلبات العينة المعتمدة قبل الحضور.','ابحث باسم الطبيب أو التخصص أو يوم الزيارة، واختر من مواعيد الاستقبال.'][i]}</p><span class="text-link">${['تصفّح فحوصات الأشعة','استعرض التحاليل','اعثر على طبيبك'][i]} ${g('left',18)}</span></div></a>`).join('')}</div>
- <div class="more-depts">${['ecg','eeg','emg','pft','endoscopy','abr','ctg','pathology'].map(k=>link('departments/'+k,pages['departments/'+k])).join('')}</div>
- <div class="physicians-callout"><div><div class="eyebrow">${g('clinics')} دليل الأطباء</div><h2>اختر موعداً يناسبك</h2><p>المركز مفتوح طوال اليوم. اطّلع على ساعات استقبال الطبيب قبل طلب الموعد.</p></div>${primary('clinics','الأطباء والمواعيد','person')}</div>
- <div class="welcome"><div><div class="eyebrow">من نحن</div><h2>مرحباً بكم في مركز المأمون</h2><p>${about}</p><div class="actions">${primary('videos','شاهد فيديو المركز','video','outline')}${link('about','عن المركز '+g('left',18),'text-link')}</div></div><img loading="lazy" width="540" height="400" src="/photo3.webp" alt="صورة توضيحية لاستقبال طبي"></div>
- <div class="journey"><div class="eyebrow">دليل المراجع</div><h2>من الحجز إلى استلام النتيجة</h2><div class="grid">${[['booking','اطلب موعداً','اختر القسم والفحص. سيظهر رقم مرجعي ورمز متابعة بعد إرسال الطلب.'],['track','تأكّد من الموعد','أدخل الرقم والرمز لمعرفة ما إذا اعتمد المركز موعدك قبل الزيارة.'],['results','استلم تقريرك','استخدم رقم الملف ورمز النتيجة الذي يسلّمه لك المركز بعد التحقق من هويتك.']].map(([k,t,d],i)=>link(k,'<span class="step">0'+(i+1)+'</span>'+g(k,30)+'<h3>'+t+'</h3><p>'+d+'</p>','step-card')).join('')}</div></div>
- <div id="home-news"></div>${visitorQuestions()}<div class="service-strip"><div><h2>نستقبلكم على مدار الساعة</h2><p>${address}</p></div>${primary('contact','الخريطة والاتجاهات','pin')}<a class="outline" href="tel:8000096">${g('phone',18)}8000096</a></div></section>`
+return `<div class="layout6 wrap"><h1 class="sr-only">${name}</h1>
+<section class="hero" aria-label="أقسام المركز"><div class="wrap">
+${promos.map(([k,t,p],i)=>`<article ${i?'hidden':''}><img src="/${p}.webp" alt="صورة توضيحية" ${i?'loading="lazy"':'fetchpriority="high"'}><div class="hero-copy"><h2 class="hero-title">${t}</h2><p>${name}</p>${link(k,'اكتشف القسم '+g('left',18),'outline')}</div></article>`).join('')}
+<div class="controls"><button aria-label="السابق">${g('right',18)}</button>${promos.map(([,t])=>`<button class="dot" aria-label="${t}"></button>`).join('')}<button aria-label="التالي">${g('left',18)}</button><button aria-label="إيقاف أو تشغيل">Ⅱ</button></div></div></section>
+<div class="intro6 row6"><section class="box6"><span class="eyebrow">مرحباً بكم في</span><h2>${name}</h2><p>${about}</p>${link('about','تعرّف على المركز '+g('left',18),'text-link')}</section><figure class="box6"><video controls playsinline preload="none" poster="/photo3.webp" aria-label="فيديو تعريفي عن المركز" src="/intro.mp4"></video><figcaption>فيديو تعريفي عن المركز</figcaption></figure></div>
+<div class="pillars row6">${pillars.map(([ic,t,d])=>link('vision-mission',g(ic,38)+'<h3>'+t+'</h3><small>'+d+'</small>','box6')).join('')}</div>
+<section class="service6"><h2>خدمات المركز</h2><div class="rail6">${promos.map(([k,t])=>link(k,g(k.split('/').pop(),27)+t)).join('')}</div></section>
+${tiles([['booking','احجز موعدك','اختر القسم وموعد الزيارة'],['home-visit','السحب المنزلي','اطلب زيارة لسحب العينة'],['results','استلام النتائج','افتح تقريرك برمز النتيجة']],'three6 quick6')}
+${[['insurer','عملاؤنا','شركات التأمين','تواصل معنا للتأكد من تغطية فحصك قبل الزيارة.','contact'],['certificate','سياسة الجودة','شهادات الاعتماد','نتحقق من هوية المراجع ونراجع النتائج قبل تسليمها.','quality-policy']].map(([id,t,h,d,k])=>`<section class="partners6">${link(k,g(k,30)+'<h3>'+t+'</h3><small>'+d+'</small>','box6')}<div><h2>${h}</h2><small data-caption="${id}">${id==='insurer'?'ما الذي تحتاج إلى تأكيده قبل الزيارة؟':'إجراءات الجودة المتّبعة بالمركز'}</small><div class="rail6"  id="${id}">${strips6[id].map(([ic,label])=>link(k,g(ic,32)+label)).join('')}</div></div></section>`).join('')}
+<section class="consult6"><h2>${link('clinics','العيادات الاستشارية')}</h2><div class="row6">${clinics.map(([t,cat],i)=>`<a href="/clinics" data-clinic="${cat}"><span>${g(['person','laboratory','pulse','clinics','quality'][i],50)}</span>عيادة ${t}<small>الأطباء والحجز ←</small></a>`).join('')}</div></section>
+${tiles([['media','آخر الأخبار','مستجدات المركز'],['studies','الدراسات والأبحاث','الإصدارات العلمية'],['awareness','معلومات طبية','دليل التوعية الصحية']],'three6 editorial6')}
+<div id="home-news"></div>
+${tiles([['careers','استمارة التوظيف','الوظائف والتقديم'],['complaints','الشكاوى والمقترحات','شاركنا ملاحظتك'],['request-report','طلب تقرير طبي','اطلب نسخة من تقريرك'],['survey','استبيان','قيّم تجربتك']],'circles6')}
+<section class="stats6" aria-label="المركز بالأرقام"><div id="dynamic"></div><div id="facts6"><span><b>30</b>عاماً من الخبرة</span><a href="/services">${g('laboratory',34)}الفحوصات الطبية</a><a href="/clinics"><b>15</b>تخصصاً في الدليل</a><span id="visits6">${g('person',34)}عدد الزوار<small>غير متاح حالياً</small></span></div></section>
+<section class="high6">${tiles([['packages','باقات الفحوصات','تفاصيل الباقات','photo1'],['conferences','فعاليات وأنشطة','المشاركات والمؤتمرات','photo2']],'stack6')}<div class="gold6"><strong>30</strong><h2>عاماً من التشخيص السليم</h2>${link('about','عن المركز')}${link('track','متابعة الطلب','outline')}</div>
+<div class="stack6">${link('services','<img loading="lazy" src="/sample.webp" alt=""><h3>التحضيرات قبل الفحوصات</h3>','box6')}<details class="box6"><summary>${g('clock',52)}<h3>الدوام</h3><span data-hours>على مدار 24 ساعة</span><small>عرض جدول الأسبوع</small></summary>${days.map(d=>`<div>${d} · 24 ساعة</div>`).join('')}</details></div></section>
+<section class="map6"><div id="mapBox">${locationBlock()}</div><div>${g('pin',54)}<h2>تفاصيل العنوان</h2>${link('contact',address)}<p>${link('contact','التواصل والاتجاهات','text-link')}</p></div></section></div>`
 }
 function content(k){
+ if(['packages','studies'].includes(k))return '<div id="notice6" class="panel">'+(k==='packages'?'للاستعلام عن الباقات المتاحة والفحوصات المشمولة والتكلفة، تواصل مع خدمة العملاء قبل الحجز.':'لا توجد دراسات منشورة حالياً.')+'<div class="actions">'+primary('contact','تواصل معنا')+primary('services','دليل الفحوصات','services','outline')+'</div></div>'
  if(k==='en')return english()
  if(k==='e-services')return services()
  if(k==='quality-policy')return quality()

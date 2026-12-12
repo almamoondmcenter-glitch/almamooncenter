@@ -64,7 +64,7 @@ const departments = {
  'departments/ecg':'تخطيط القلب وإيكو القلب','departments/abr':'تخطيط السمع ABR'
 }
 const legal = {privacy:'سياسة الخصوصية',terms:'الشروط والأحكام',cookies:'سياسة ملفات تعريف الارتباط',sitemap:'خريطة الموقع'}
-const pages = {'':'الرئيسية',en:'English patient guide',...Object.assign({},...Object.values(groups)),awareness:'التوعية الطبية',contact:'اتصل بنا',...legal,...departments,...Object.fromEntries(labPaths.map((k,i)=>[k,labs[i]])),
+const pages = {'':'الرئيسية',en:'English patient guide',...Object.assign({},...Object.values(groups)),packages:'باقات الفحوصات',studies:'الدراسات والأبحاث',awareness:'التوعية الطبية',contact:'اتصل بنا',...legal,...departments,...Object.fromEntries(labPaths.map((k,i)=>[k,labs[i]])),
  ...Object.fromEntries(Object.entries(scans).map(([k,v])=>['radiology/'+k,v]))}
 const admin = ['الصفحات','الشرائح والصور','الأقسام','الأشعة','المختبرات والتحاليل','العيادات','الأطباء','الحجوزات','الزيارات المنزلية','طلبات التقارير','النتائج الطبية','الشكاوى','الاستبيانات','الوظائف والطلبات','المقالات','الأخبار','الفيديوهات','المؤتمرات','الدوام','التواصل','المستخدمون والصلاحيات','الإعدادات ومحركات البحث','سجل العمليات','النسخ الاحتياطي']
 const slides = [
@@ -129,7 +129,7 @@ const forms={
  complaints:'type full contact message file?',
  survey:'r0 r1 r2 r3 r4 r5',careers:'job full contact cv notes?',results:'ref code',track:'ref code'
 }
-const types={protocol:'تعليمات فحص',page:'صفحة',slide:'شريحة',department:'قسم',scan:'فحص أشعة',lab:'تحليل',clinic:'عيادة',doctor:'طبيب',article:'مقال',news:'خبر',video:'فيديو',conference:'مشاركة',job:'وظيفة',hours:'دوام',social:'رابط تواصل',stat:'إحصائية',seo:'عنوان وبيان SEO',contact:'بيانات التواصل',map:'موقع معتمد'}
+const types={insurer:'شركة تأمين',certificate:'شهادة اعتماد',payment:'طريقة دفع',study:'دراسة',package:'باقة فحوصات',protocol:'تعليمات فحص',page:'صفحة',slide:'شريحة',department:'قسم',scan:'فحص أشعة',lab:'تحليل',clinic:'عيادة',doctor:'طبيب',article:'مقال',news:'خبر',video:'فيديو',conference:'مشاركة',job:'وظيفة',hours:'دوام',social:'رابط تواصل',stat:'إحصائية',seo:'عنوان وبيان SEO',contact:'بيانات التواصل',map:'موقع معتمد'}
 const permissions={
  super:['*'],manager:['content','lab','requests','survey','careers','complaints'],editor:['content'],lab:['lab'],reports:['results','request-report'],reception:['booking','home-visit','complaints'],booking:['booking','home-visit']
 }
@@ -1264,8 +1264,8 @@ function display(){
  const dynamic=$('#dynamic')
  if(!dynamic)return
  if(page==='admin')return
- const type=({awareness:'article',archive:'news',media:'news',conferences:'conference',videos:'video',careers:'job',clinics:'clinic',departments:'department',radiology:'scan',contact:'contact',about:'stat'})[page]
- let items=page===''?of('stat'):type?of(type):[]
+ const type=({packages:'package',studies:'study',awareness:'article',archive:'news',media:'news',conferences:'conference',videos:'video',careers:'job',clinics:'clinic',departments:'department',radiology:'scan',contact:'contact',about:'stat'})[page]
+ let items=page===''?of('stat').filter(x=>x.title!=='عدد الزوار'):type?of(type):[]
  if(page==='clinics'){
   items=[]
   const clinics=of('clinic').sort((a,b)=>a.title.localeCompare(b.title,'ar'))
@@ -1285,7 +1285,10 @@ function display(){
   }
   $('#specialty').onchange=$('#weekday').onchange=$('#doctor-query').oninput=renderRoster
   $('#clear-directory').onclick=()=>{for(const k of ['#specialty','#weekday','#doctor-query'])$(k).value='';renderRoster()}
+  const requested=clinics.find(c=>'#clinic-'+encodeURIComponent(c.title)===location.hash)
+  if(requested)$('#specialty').value=requested.id
   renderRoster()
+  if(requested)roster.scrollIntoView()
   if(location.hash.startsWith('#profile-'))document.getElementById(location.hash.slice(1))?.scrollIntoView()
  }
  const protocol=of('protocol').find(x=>x.target===page)
@@ -1348,6 +1351,26 @@ function display(){
   const a=document.querySelectorAll('.hero article')[Number(x.target)-1]
   if(a){a.querySelector('.hero-title').textContent=x.title;a.querySelector('p').textContent=x.text||'';if(x.image)a.querySelector('img').src=x.image}
  })
+ if(['packages','studies'].includes(page)&&items.length)$('#notice6').hidden=true
+ const stripItem=x=>'<a rel="noopener" href="'+(x.link?esc(x.link):(preview?'contact.html':'/contact'))+'">'+image(x)+esc(x.title)+'</a>'
+ for(const [id,type] of [['insurer','insurer'],['certificate','certificate'],['paylinks','payment']]){
+  const row=$('#'+id)
+  if(row&&of(type).length){
+   row.innerHTML=of(type).map(stripItem).join('')
+   const caption=$('[data-caption="'+id+'"]')
+   if(caption)caption.hidden=true
+  }
+ }
+ const whatsapp=of('social').find(x=>/^https:\/\/(wa\.me|api\.whatsapp\.com|www\.whatsapp\.com)\//i.test(x.link))
+ if(whatsapp)document.body.insertAdjacentHTML('beforeend','<a class="wa6" rel="noopener" href="'+esc(whatsapp.link)+'">واتساب</a>')
+ if(!page){
+  const pin=of('map')[0]
+  if(pin&&$('#mapBox'))$('#mapBox').innerHTML=locationBlock(pin.target.split(',').map(Number))
+  const visit=of('stat').find(x=>x.title==='عدد الزوار')
+  if(visit&&$('#visits6'))$('#visits6').innerHTML='<b>'+esc(visit.text)+'</b>عدد الزوار'
+  const times=document.querySelectorAll('.stack6 details>div')
+  days.forEach((day,i)=>{const row=of('hours').find(x=>x.title===day);if(row&&times[i])times[i].textContent=day+' · '+(row.schedule||row.text)})
+ }
  for(const el of [$('#social'),$('#top-social')])if(el)for(const x of of('social'))if(x.link)el.insertAdjacentHTML('beforeend','<a rel="noopener" href="'+esc(x.link)+'">'+esc(x.title)+'</a>')
  if(page===''&&$('#home-news')){
   const news=[...of('article'),...of('news')].sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).slice(0,3)
