@@ -2,7 +2,9 @@ export const $=s=>document.querySelector(s)
 export const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 export const options=(arr,current)=>arr.map(x=>'<option '+(x===current?'selected':'')+'>'+esc(x)+'</option>').join('')
 export async function api(action,p={}){
- const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Center':'1'},body:JSON.stringify({...p,action})})
+ if(document.body.hasAttribute('data-preview'))throw Error('شغّل الخادم أولاً')
+ let r
+ try{r=await fetch('/api',{signal:AbortSignal.timeout(25000),method:'POST',headers:{'Content-Type':'application/json','X-Center':'1'},body:JSON.stringify({...p,action})})}catch{throw Error('تعذر الاتصال بالخادم. تحقق من الشبكة قبل إعادة المحاولة.')}
  if(!r.headers.get('content-type')?.includes('application/json'))throw Error('الخادم غير متاح')
  const data=await r.json()
  if(!r.ok)throw Error(data.error)
@@ -20,7 +22,7 @@ export async function values(form){
     reader.onerror=()=>reject(Error('تعذرت القراءة'))
     reader.readAsDataURL(v)
    })
-  }else p[k]=form.elements.namedItem(k).type==='checkbox'?true:v
+  }else p[k]=form.querySelector('[name="'+k+'"]')?.type==='checkbox'?true:v
  }
  return p
 }

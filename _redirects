@@ -1,4 +1,6 @@
 /api /.netlify/functions/api 200
+/en /en.html 200
+/en/ /en.html 200
 /about /about.html 200
 /about/ /about.html 200
 /vision-mission /vision-mission.html 200
@@ -17,6 +19,8 @@
 /clinics/ /clinics.html 200
 /services /services.html 200
 /services/ /services.html 200
+/e-services /e-services.html 200
+/e-services/ /e-services.html 200
 /booking /booking.html 200
 /booking/ /booking.html 200
 /results /results.html 200

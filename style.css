@@ -39,7 +39,7 @@ strong:before{content:'';display:inline-block;vertical-align:middle;width:32px;h
 h1,h2{line-height:1.45;font-weight:800}
 h1{font-size:clamp(30px,4vw,50px)}
 h2{font-size:clamp(24px,3vw,35px);margin:18px 0}
-.hero h1{font-size:clamp(42px,4.7vw,72px);margin:12px 0;line-height:1.35}
+.hero .hero-title{font-size:clamp(42px,4.7vw,72px);margin:12px 0;line-height:1.35}
 p{font-size:18px;color:#47627a;max-width:820px}
 .actions{flex-wrap:wrap;gap:12px}
 .hero .actions a{padding:12px 25px}
@@ -83,7 +83,7 @@ footer .brand img{background:white;border-radius:14px;padding:4px}
  .hero .wrap{padding:30px 0 195px}
  .hero img,.hero:after{width:100%;height:230px;top:auto;bottom:0}
  .hero:after{background:linear-gradient(#edf8fb,transparent 40%)}
- .hero h1{font-size:36px}
+ .hero .hero-title{font-size:36px}
  .hero p{font-size:15px;min-height:54px;margin:5px 0}
  .hero .actions a{font-size:14px;padding:10px 14px}
  .controls{margin-top:15px}
@@ -157,3 +157,53 @@ output{display:block;color:#9b3e22;overflow-wrap:anywhere}
  .reserve .btn{margin-top:12px}.detail{gap:12px}.index-grid{gap:14px}
 }
 [hidden]{display:none!important}.lookup input:focus,.lookup select:focus{outline:3px solid #54bfbb;outline-offset:2px}.index-grid .service{min-width:0}.index-grid .service .btn{font-size:15px}.panel .actions a{font-size:15px}
+.sr-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;margin:-1px;overflow:hidden}
+:focus-visible{outline:3px solid #cb7902;outline-offset:4px}
+:target{scroll-margin-top:120px}
+.crumbs{font-size:14px;color:#45627a}
+.crumbs a{color:var(--teal)}
+.welcome{display:grid;grid-template-columns:1.25fr 1fr;gap:56px;align-items:center;margin:62px 0}
+.welcome img{width:100%;height:auto;aspect-ratio:1.35;object-fit:cover;border-radius:24px}
+.service-strip{display:flex;align-items:center;gap:20px;border-radius:22px;background:#eaf7f7;padding:24px 32px;flex-wrap:wrap}
+.service-strip>div{margin-left:auto}
+.service-strip h2{font-size:24px;margin:0}
+.service-strip p{margin:4px 0}
+#top-social{display:flex;gap:14px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:14px;margin:22px 0}
+.metric{display:grid;gap:6px;align-content:start;text-align:start;background:#eaf7f7;border-radius:16px;padding:17px;color:var(--navy)}
+.metric b{margin:0;font-size:28px;line-height:1.3}
+.metric meter{width:100%;height:22px}
+.login{max-width:460px;margin:5vh auto!important}
+.login label{margin-top:15px}
+#console output,#request output,dialog output{margin-top:10px}
+#console .panel p{max-width:100%;overflow-wrap:anywhere}
+#request form,.receipt{max-width:920px}
+.receipt{padding:26px;background:#eaf7f7;border-radius:18px;margin:20px 0}
+.receipt bdi{font-family:monospace;color:var(--navy);overflow-wrap:anywhere}
+fieldset{border:1px solid var(--line);min-width:0;border-radius:14px}
+.rating{display:flex;justify-content:space-between;gap:5px}
+.rating label{position:relative;cursor:pointer;flex:1}
+.rating input{position:absolute;opacity:0;width:1px;height:1px}
+.rating span{display:block;text-align:center;padding:9px 3px;border-radius:9px;background:#eef6fa}
+.rating input:checked+span{background:var(--teal);color:white}
+.rating input:focus-visible+span{outline:3px solid #cf7f12}
+button:disabled{opacity:.68;cursor:default}
+#request form input,#request textarea,#book form input,#book textarea{margin-bottom:5px}
+#request .fields,#book .fields{margin-bottom:15px}
+#book{max-height:88vh}
+#book::backdrop{backdrop-filter:blur(4px)}
+@media(min-width:1281px){
+ nav .mega>div{width:560px;display:grid;grid-template-columns:1fr 1fr;gap:5px;right:-140px}
+ nav .mega:not([open])>div{display:none}
+ nav .mega a{padding:8px 12px;border-radius:8px;background:#f4f9fb}
+ nav .mega a:hover{background:#def3ef}
+}
+@media(max-width:900px){
+ #top-social{display:none}.welcome{grid-template-columns:1fr;gap:22px;margin:32px 0}
+ .service-strip{padding:20px;gap:12px}
+ .service-strip p{font-size:15px}
+ #request form,.receipt,#console form{padding:16px}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px){.top .wrap{flex-wrap:wrap}.brand{font-size:12px}.hero .actions a{padding:9px 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

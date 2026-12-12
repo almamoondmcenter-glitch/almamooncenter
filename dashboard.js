@@ -4,9 +4,23 @@ import {labels} from './catalog.js'
 import {$,api,esc,options,values,pdf,download} from './shared.js'
 const root=$('#console')
 const buckets={content:'المحتوى والصفحات',lab:'التحاليل',booking:'المواعيد','home-visit':'الزيارات','request-report':'طلبات التقارير',results:'التقارير',survey:'الاستبيانات',complaints:'الشكاوى',careers:'طلبات العمل',users:'المستخدمون',audit:'سجل العمليات'}
-let b,rows=[],page=0
+let b,rows=[],page=0,total=0,scores=[],generation=0,searchTimer
+const privateList=()=>!['content','lab'].includes(b)
+const roles={super:'المشرف العام',manager:'مدير الموقع',editor:'مسؤول المحتوى',reception:'الاستقبال',booking:'مسؤول الحجوزات',lab:'مسؤول المختبر',reports:'مسؤول التقارير'}
+const titles={type:'النوع',title:'العنوان',text:'النص',category:'التصنيف',approved:'اعتماد النشر',status:'الحالة',attached:'مرفق',role:'الصلاحية',user:'المستخدم',action:'العملية',b:'القسم',idRef:'المرجع',author:'الكاتب',price:'التكلفة',requirements:'المتطلبات',summary:'الملخص',schedule:'المواعيد',target:'المسار',duration:'المدة',preparation:'التحضير',aftercare:'المتابعة',image:'الصورة',link:'الرابط',priceApproved:'اعتماد السعر',requirementsApproved:'اعتماد المتطلبات',clinicId:'رمز العيادة',...labels}
+const show=(k,v)=>typeof v==='boolean'?(v?'نعم':'لا'):k==='role'?roles[v]:k==='type'?types[v]||v:k==='b'?buckets[v]||v:v
+async function overview(){
+ const el=$('#overview')
+ if(!el)return
+ try{
+  const summary=await api('overview')
+  el.innerHTML=Object.entries(summary).map(([k,x])=>'<button class="metric" data-bucket="'+esc(k)+'"><span>'+esc(buckets[k])+'</span><b>'+x.total+'</b><small>'+(x.recent?'آخر طلب '+new Date(x.recent).toLocaleDateString('ar'):'لا توجد طلبات')+'</small></button>').join('')
+  el.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{$('#bucket').value=btn.dataset.bucket;load();$('#bucket').focus()})
+ }catch{el.textContent='تعذر تحديث الملخص'}
+}
 function login(){
- root.innerHTML='<form><label>اسم المستخدم<input required name="user" autocomplete="username"></label><label>كلمة المرور<input required name="pass" type="password" autocomplete="current-password"></label><button class="btn">تسجيل الدخول</button><output></output></form>'
+ root.innerHTML='<form class="login"><strong>دخول الموظفين</strong><label>اسم المستخدم<input required name="user" autocomplete="username"></label><label>كلمة المرور<input required name="pass" type="password" autocomplete="current-password"></label><label id="otpField" hidden>رمز تطبيق المصادقة للمشرف<input name="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></label><button class="btn">تسجيل الدخول</button><output></output></form>'
+ api('client-settings').then(x=>{if($('#otpField'))$('#otpField').hidden=!x.otp}).catch(()=>{})
  $('#console form').onsubmit=async e=>{
   e.preventDefault()
   try{start(await api('login',await values(e.target)))}catch(err){$('output').textContent=err.message}
@@ -15,20 +29,39 @@ function login(){
 function start({role}){
  const perms=permissions[role]
  const keys=Object.keys(buckets).filter(k=>perms.includes('*')||perms.includes(k)||perms.includes('requests')&&['booking','home-visit','request-report'].includes(k))
- root.innerHTML='<div class="actions"><select aria-label="وحدة الإدارة" id="bucket">'+keys.map(k=>'<option value="'+k+'">'+buckets[k]+'</option>').join('')+'</select><button class="outline" id="refresh">تحديث</button><button class="btn" id="logout">خروج</button></div><section id="edit"></section><label>البحث والتصفية<input id="q" type="search"></label><div id="rows"></div>'
+ root.innerHTML='<div class="actions"><strong>'+esc(roles[role])+'</strong>'+(role==='super'?'<button class="outline" id="backup">نسخة احتياطية مشفرة</button>':'')+'</div><div class="metrics" id="overview"></div><div class="actions"><select aria-label="وحدة الإدارة" id="bucket">'+keys.map(k=>'<option value="'+k+'">'+buckets[k]+'</option>').join('')+'</select><button class="outline" id="refresh">تحديث</button><button class="btn" id="logout">خروج</button></div><section id="edit"></section><label>البحث والتصفية<input id="q" type="search"></label><div id="rows"></div>'
+ if($('#backup'))$('#backup').onclick=()=>{
+  const box=document.createElement('dialog')
+  box.innerHTML='<form><label>تأكيد كلمة المرور<input required type="password" name="pass" autocomplete="current-password"></label><button class="btn">تنزيل</button><button type="button">إلغاء</button><output></output></form>'
+  root.append(box);box.showModal()
+  box.onclose=()=>box.remove()
+  box.querySelector('[type=button]').onclick=()=>box.close()
+  box.querySelector('form').onsubmit=async e=>{
+   e.preventDefault()
+   try{
+    const r=await api('backup',await values(e.target))
+    download(new Blob([r.data],{type:'application/octet-stream'}),Date.now()+'.backup')
+    box.close()
+   }catch(err){box.querySelector('output').textContent=err.message}
+  }
+ }
+ overview()
  $('#logout').onclick=async()=>{await api('logout');location.reload()}
- $('#bucket').onchange=$('#refresh').onclick=load
- $('#q').oninput=()=>{page=0;render()}
+ $('#bucket').onchange=()=>load();$('#refresh').onclick=()=>{overview();load()}
+ $('#q').oninput=()=>{clearTimeout(searchTimer);page=0;if(privateList())searchTimer=setTimeout(()=>load(true),300);else render()}
  load()
 }
-async function load(){
+async function load(keep=false){
+ clearTimeout(searchTimer);const turn=++generation
  b=$('#bucket').value
  const current=b
- page=0;rows=[];$('#q').value='';$('#edit').innerHTML='';$('#rows').textContent='جارٍ التحميل…'
+ if(!keep){page=0;$('#q').value='';$('#edit').innerHTML=''}rows=[];$('#rows').textContent='جارٍ التحميل…'
  try{
-  const result=await api('list',{b})
-  if(current!==b)return
-  rows=result;edit();render()
+  const result=privateList()?await api('page',{b,page,query:$('#q').value}):await api('list',{b})
+  if(current!==b||turn!==generation)return
+  if(privateList()){rows=result.rows;total=result.total;scores=result.scores}else rows=result
+  if(!keep)edit()
+  render()
  }catch(e){$('#rows').textContent=e.message}
 }
 function edit(x={}){
@@ -44,7 +77,7 @@ function edit(x={}){
    content+='<div id="doctorFields" hidden>'+choose('clinicId','العيادة المرتبطة',rows.filter(r=>r.type==='clinic').map(r=>[r.id,r.title+(r.approved?'':' (مسودة)')]),x.clinicId)+'</div>'
   }
   content+=field('image','رابط الصورة','url')+'<label>المحتوى أو الخبرات والشروط<textarea name="text">'+esc(x.text)+'</textarea></label><label><input type="checkbox" name="approved" '+(x.approved?'checked':'')+'> معتمد للنشر العام</label>'
- }else if(b==='users')content=field('id','اسم المستخدم','text',true)+field('pass','كلمة مرور جديدة من 14 حرفاً على الأقل','password',true)+'<label>الصلاحية<select name="role">'+options(Object.keys(permissions).filter(k=>k!=='super'),x.role)+'</select></label>'
+ }else if(b==='users')content=field('id','اسم المستخدم','text',true)+field('pass','كلمة مرور جديدة من 14 حرفاً على الأقل','password',true)+'<label>الصلاحية<select name="role">'+Object.keys(permissions).filter(k=>k!=='super').map(k=>'<option value="'+k+'" '+(k===x.role?'selected':'')+'>'+roles[k]+'</option>').join('')+'</select></label>'
  else if(b==='results')content=field('id','رقم الملف أو الطلب','text',true)+'<label>التقرير PDF<input type="file" name="file" accept="application/pdf" required></label><label><input name="verified" type="checkbox" required> تحققت من الهوية ومطابقة التقرير. سيحل الملف محل السابق للرقم نفسه.</label>'
  $('#edit').innerHTML=content?'<form><div class="fields">'+content+'</div><button class="btn">حفظ</button><output></output></form>':''
  if(!content)return
@@ -77,20 +110,20 @@ function edit(x={}){
  }
 }
 function render(){
- const filtered=rows.filter(r=>JSON.stringify(r).toLowerCase().includes($('#q').value.toLowerCase()))
- const count=Math.max(1,Math.ceil(filtered.length/10))
- const stats=b==='survey'&&filtered.length?ratings.map((name,i)=>name+' '+(filtered.reduce((n,x)=>n+Number(x['r'+i]),0)/filtered.length).toFixed(2)+'/5').join(' | '):''
- $('#rows').innerHTML='<p>'+stats+'</p><div class="actions">'+filtered.length+' سجل '+(b==='content'||b==='lab'?'<button id="export" class="outline">تصدير JSON</button>':'')+'</div>'+filtered.slice(page*10,page*10+10).map((r,i)=>
- '<section class="panel" data-index="'+i+'"><small>'+esc(r.id)+' • '+new Date(r.created).toLocaleString('ar')+'</small><p>'+Object.entries(r).filter(([k])=>!['id','created'].includes(k)).map(([k,v])=>esc(labels[k]||k)+' — '+esc(v)).join('<br>')+'</p><div class="actions">'+(r.status?'<select aria-label="الحالة">'+options(states,r.status)+'</select><button data-act="status">حفظ الحالة</button>':'')+(r.attached?'<button data-act="file">تنزيل المرفق</button>':'')+(['content','lab','users'].includes(b)?'<button data-act="edit">تعديل</button>':'')+(b!=='audit'?'<button data-act="delete">حذف</button>':'')+'</div></section>').join('')+'<div class="actions"><button id="prev" class="outline">السابق</button>'+(page+1)+' / '+count+'<button id="next" class="outline">التالي</button></div>'
+ const filtered=privateList()?rows:rows.filter(r=>JSON.stringify(r).toLowerCase().includes($('#q').value.toLowerCase()))
+ const size=privateList()?total:filtered.length,count=Math.max(1,Math.ceil(size/10)),offset=privateList()?0:page*10
+ const stats=b==='survey'&&size?'<div class="metrics">'+ratings.map((name,i)=>'<div class="metric"><span>'+name+'</span><b>'+(scores[i]/size).toFixed(2)+'</b><meter min="0" max="5" value="'+scores[i]/size+'">'+name+'</meter></div>').join('')+'</div>':''
+ $('#rows').innerHTML=stats+'<div class="actions">'+size+' سجل '+(b==='content'||b==='lab'?'<button id="export" class="outline">تصدير JSON</button>':'')+'</div>'+filtered.slice(offset,offset+10).map((r,i)=>
+ '<section class="panel" data-index="'+i+'"><small>'+esc(r.id)+' • '+new Date(r.created).toLocaleString('ar')+'</small><p>'+Object.entries(r).filter(([k])=>!['id','created'].includes(k)).map(([k,v])=>esc(titles[k]||k)+' — '+esc(show(k,v))).join('<br>')+'</p><div class="actions">'+(r.status?'<select aria-label="الحالة">'+options(states,r.status)+'</select><button data-act="status">حفظ الحالة</button>':'')+(r.attached?'<button data-act="file">تنزيل المرفق</button>':'')+(['content','lab','users'].includes(b)?'<button data-act="edit">تعديل</button>':'')+(b!=='audit'?'<button data-act="delete">حذف</button>':'')+'</div></section>').join('')+'<div class="actions"><button id="prev" class="outline">السابق</button>'+(page+1)+' / '+count+'<button id="next" class="outline">التالي</button></div>'
  if($('#export'))$('#export').onclick=()=>download(new Blob([JSON.stringify(filtered,null,2)]),'export.json')
- $('#next').onclick=()=>{if(page<count-1){page++;render()}}
- $('#prev').onclick=()=>{if(page){page--;render()}}
+ $('#next').onclick=()=>{if(page<count-1){page++;privateList()?load(true):render()}}
+ $('#prev').onclick=()=>{if(page){page--;privateList()?load(true):render()}}
  document.querySelectorAll('[data-act]').forEach(btn=>btn.onclick=async()=>{
-  const row=btn.closest('[data-index]'),r=filtered[page*10+Number(row.dataset.index)],act=btn.dataset.act
+  const row=btn.closest('[data-index]'),r=filtered[offset+Number(row.dataset.index)],act=btn.dataset.act
   if(act==='edit'){edit(r);$('#edit').scrollIntoView();return}
   if(act==='delete'&&!confirm('تأكيد حذف هذا السجل؟'))return
   try{const result=await api(act,{b,id:r.id,status:row.querySelector('select')?.value})
-   if(result.file)pdf(result.file);else await load()
+   if(result.file)pdf(result.file);else {await load();overview()}
   }catch(e){alert(e.message)}
  })
 }

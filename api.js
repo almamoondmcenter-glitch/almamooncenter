@@ -1,19 +1,13 @@
 import {publish} from './directory.js'
 import {labs,pages} from './routes.js'
 import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto'
-import {get,put,list,remove,allow,hash} from './store.js'
+import {check,pdf,digits,verifyOtp} from './security.js'
+import {saveRequest,batch,backup,sql,get,put,list,remove,allow,hash} from './store.js'
 import {forms,permissions,types,states,days} from './catalog.js'
 const env=process.env
 const token=(n=16)=>randomBytes(n).toString('hex')
 const equal=(a,b)=>timingSafeEqual(Buffer.from(hash(a)),Buffer.from(hash(b)))
-const check=(ok,msg='تحقق من الحقول المدخلة')=>{if(!ok)throw new TypeError('!'+msg)}
 const clean=(s,max=150)=>{check(typeof s==='string'&&s.trim()&&s.length<=max);return s.trim()}
-function pdf(s){
- check(typeof s==='string'&&s.length<=2796204)
- const b=Buffer.from(s,'base64')
- check(b.length<=2097152&&b.toString('base64')===s&&/^%PDF-1\.[0-7]|^%PDF-2\.0/.test(b.toString('latin1',0,8))&&/%%EOF\s*$/.test(b.toString('latin1',-0).slice(-128))&&!/\/(JavaScript|JS|Launch|EmbeddedFile|OpenAction|RichMedia)\b/i.test(b.toString('latin1')),'ملف PDF غير مقبول')
- return s
-}
 async function notify(key,data){
  if(!env[key]?.startsWith('https://'))return
  try{const res=await fetch(env[key],{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(2500)})
@@ -32,7 +26,9 @@ export default async function handler(req,ctx={}){
   const raw=await req.text()
   check(raw.length<=3000000)
   const p=JSON.parse(raw),{action:a,b,id}=p
-  check(!p.website)
+  check(!p.website&&typeof a==='string'&&a.length<=40)
+  check(id===undefined||typeof id==='string'&&id.length<=160)
+  if(a==='client-settings')return reply({otp:!!env.ADMIN_TOTP_SECRET})
   const ip=ctx.ip||'local'
   check(await allow(ip+':all',350),'طلبات كثيرة، حاول لاحقاً')
   if(a==='public')return reply(await publicContent())
@@ -43,7 +39,11 @@ export default async function handler(req,ctx={}){
   if(a==='login'){
    const user=clean(p.user,64),pass=clean(p.pass,200),u=await get('users',user)
    const ok=user==='admin'?equal(pass,env.ADMIN_PASSWORD):u&&equal(scryptSync(pass,u.salt,32).toString('hex'),u.digest)
-   check(ok,'تعذر تسجيل الدخول')
+   if(!ok){await audit('anonymous','login-denied','sessions','');check(false,'تعذر تسجيل الدخول')}
+   if(user==='admin'&&env.ADMIN_TOTP_SECRET){
+    const step=verifyOtp(env.ADMIN_TOTP_SECRET,p.otp)
+    check(step!==undefined&&await allow('otp:'+step+':',1),'رمز المصادقة غير صالح أو مستخدم')
+   }
    const s=token(32)
    await put('sessions',hash(s),{user,version:u?.salt||hash(env.ADMIN_PASSWORD)})
    setCookie(s,3600)
@@ -56,12 +56,16 @@ export default async function handler(req,ctx={}){
    for(const key of forms[a].split(' ')){
     const k=key.replace('?','')
     if(!p[k]&&key.endsWith('?'))continue
-    const v=data[k]=['file','cv'].includes(k)?pdf(p[k]):clean(p[k],['message','notes'].includes(k)?2000:200)
+    let v=['file','cv'].includes(k)?await pdf(p[k]):clean(p[k],['message','notes'].includes(k)?2000:200)
+    if(['phone','contact','ref','code'].includes(k))v=digits(v)
+    data[k]=v
     if(k==='phone'||k==='contact')check(/^\+?[0-9 -]{7,20}$/.test(v)&&v.replace(/\D/g,'').length>=7||k==='contact'&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v),'تحقق من رقم الهاتف أو البريد')
     if(k==='date')check(/^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().startsWith(v)&&v>=new Date(Date.now()+10800000).toISOString().slice(0,10),'اختر تاريخاً صالحاً')
     if(k==='time')check(/^([01]\d|2[0-3]):[0-5]\d$/.test(v))
     if(/^r\d$/.test(k))check(/^[1-5]$/.test(v))
    }
+   if(data.type)check(['شكوى','اقتراح'].includes(data.type))
+   if(data.time)check(Date.parse(data.date+'T'+data.time+':00+03:00')>Date.now(),'اختر موعداً مستقبلياً بتوقيت صنعاء')
    if(data.ref){
     const isTrack=a==='track'
     const record=await get(isTrack?'tracking':'results',data.ref)
@@ -80,9 +84,9 @@ export default async function handler(req,ctx={}){
    if(a==='careers')check((await publicContent()).some(x=>x.type==='job'&&x.title===data.job),'الوظيفة غير متاحة')
    const ref=token(8).toUpperCase(),code=token(10)
    const {file,cv,...fields}=data
-   if(file||cv)await put('files',ref,{file:file||cv,kind:a},true)
-   await put(a,ref,{...fields,attached:!!(file||cv),status:states[0],consent:true},true)
-   await put('tracking',ref,{kind:a,digest:hash(code)},true)
+   const entries=[[a,ref,{...fields,attached:!!(file||cv),status:states[0],consent:true}],['tracking',ref,{kind:a,digest:hash(code)}]]
+   if(file||cv)entries.push(['files',ref,{file:file||cv,kind:a}])
+   await saveRequest(entries)
    await notify('ADMIN_WEBHOOK',{kind:a,ref})
    if(data.phone)await notify('PATIENT_WEBHOOK',{phone:data.phone,ref,status:states[0]})
    return reply({ref,code})
@@ -93,10 +97,52 @@ export default async function handler(req,ctx={}){
   const role=user==='admin'?'super':u.role
   if(a==='logout'){await remove('sessions',sid);setCookie('',0);return reply({})}
   if(a==='me')return reply({role,user})
+  if(a==='backup'){
+   if(role!=='super')return reply({error:'لا تملك الصلاحية'},403)
+   check(equal(clean(p.pass,200),env.ADMIN_PASSWORD),'تحقق من كلمة المرور')
+   await audit(user,'backup','system','')
+   const data=await backup()
+   check(data.length<4500000,'استخدم أمر النسخ الاحتياطي على الخادم للملفات الكبيرة')
+   return reply({data})
+  }
+  if(a==='overview'){
+   const overview={}
+   for(const kind of kinds.filter(k=>allowed(role,k))){
+    const [r]=await sql('SELECT COUNT(*) AS total, MAX(created) AS recent FROM records WHERE bucket=?',kind)
+    overview[kind]={total:Number(r.total),recent:Number(r.recent)}
+   }
+   await audit(user,'overview','system','')
+   return reply(overview)
+  }
   if(![...kinds,'content','lab','users','results','audit'].includes(b)||!allowed(role,b))return reply({error:'لا تملك الصلاحية'},403)
   await audit(user,a,b,id||'')
+  if(a==='page'&&b!=='content'&&b!=='lab'){
+   const n=Number(p.page),q=String(p.query||'').trim().toLowerCase()
+   check(Number.isSafeInteger(n)&&n>=0&&n<=1000000&&q.length<=150)
+   const rows=[],scores=[0,0,0,0,0,0]
+   let total=0
+   const metadata=b==='results'
+   if(!q&&b!=='survey'){
+    total=Number((await sql('SELECT COUNT(*) AS n FROM records WHERE bucket=?',b))[0].n)
+    const records=await sql('SELECT id,created FROM records WHERE bucket=? ORDER BY created DESC,id LIMIT 10 OFFSET ?',b,n*10)
+    for(const r of records){
+     if(metadata){rows.push(r);continue}
+     const item=await get(b,r.id)
+     if(item){const {salt,digest,file,...safe}=item;rows.push(safe)}
+    }
+   }else{
+    for(const record of metadata?await sql('SELECT id,created FROM records WHERE bucket=? ORDER BY created DESC,id',b):await list(b)){
+     const {salt,digest,file,...safe}=record
+     if(!JSON.stringify(safe).toLowerCase().includes(q))continue
+     if(b==='survey')scores.forEach((_,i)=>scores[i]+=Number(safe['r'+i]))
+     if(Math.floor(total/10)===n)rows.push(safe)
+     total++
+    }
+   }
+   return reply({rows,total,scores})
+  }
   if(a==='list'){
-   const rows=(b==='results'?await (await import('./store.js')).sql('SELECT id,created FROM records WHERE bucket=? ORDER BY created DESC',b):await list(b)).map(({file,salt,digest,...r})=>r)
+   const rows=(b==='results'?await sql('SELECT id,created FROM records WHERE bucket=? ORDER BY created DESC',b):await list(b)).map(({file,salt,digest,...r})=>r)
    return reply(rows)
   }
   if(a==='save'&&['content','lab'].includes(b)){
@@ -132,9 +178,9 @@ export default async function handler(req,ctx={}){
    await put(b,login,{role:p.role,salt,digest:scryptSync(p.pass.trim(),salt,32).toString('hex')})
   }else if(a==='save'&&b==='results'){
    check(p.verified===true,'يجب التحقق من الهوية')
-   const ref=clean(id,64),code=token(12)
+   const ref=digits(clean(id,64)),code=token(12)
    check(/^[a-zA-Z0-9-]+$/.test(ref))
-   await put(b,ref,{file:pdf(p.file),digest:hash(code),expires:Date.now()+7*86400000})
+   await put(b,ref,{file:await pdf(p.file),digest:hash(code),expires:Date.now()+7*86400000})
    return reply({ref,code})
   }else if(a==='file'&&kinds.includes(b)){
    const f=await get('files',clean(id))
@@ -146,8 +192,9 @@ export default async function handler(req,ctx={}){
    await put(b,id,{...row,status:p.status})
    if(row.phone)await notify('PATIENT_WEBHOOK',{phone:row.phone,ref:id,status:p.status})
   }else if(a==='delete'&&b!=='audit'){
-   await remove(b,clean(id))
-   if(kinds.includes(b)&&(await get('tracking',id))?.kind===b){await remove('tracking',id);await remove('files',id)}
+   const keys=[b]
+   if(kinds.includes(b)&&(await get('tracking',id))?.kind===b)keys.push('tracking','files')
+   await batch(keys.map(key=>['DELETE FROM records WHERE bucket=? AND id=?',key,clean(id)]))
   }else check(false)
   return reply({ok:true})
  }catch(e){

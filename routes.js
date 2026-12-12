@@ -3,7 +3,7 @@ export const address = 'صنعاء - شارع تعز - جولة تعز'
 export const groups = {
  'عن المركز': {about:'من نحن','vision-mission':'الرؤية والرسالة والأهداف والقيم','quality-policy':'سياسة الجودة',careers:'التوظيف'},
  'الأقسام الطبية': {departments:'أقسام وخدمات المركز',radiology:'الأشعة التشخيصية',laboratory:'المختبرات الطبية',clinics:'العيادات الطبية',services:'دليل الخدمات الطبية'},
- 'الخدمات الإلكترونية': {booking:'حجز موعد',results:'نتائج الفحوصات','home-visit':'الزيارة المنزلية','request-report':'اطلب تقريرك',track:'متابعة الطلب',complaints:'الشكاوى والمقترحات',survey:'استبيان الرضا'},
+ 'الخدمات الإلكترونية': {'e-services':'دليل الخدمات الإلكترونية',booking:'حجز موعد',results:'نتائج الفحوصات','home-visit':'الزيارة المنزلية','request-report':'اطلب تقريرك',track:'متابعة الطلب',complaints:'الشكاوى والمقترحات',survey:'استبيان الرضا'},
  'المركز الإعلامي': {media:'أخبار المركز',videos:'الفيديوهات',archive:'الأرشيف',conferences:'المؤتمرات والمشاركات'}
 }
 export const scans = {
@@ -21,7 +21,7 @@ export const departments = {
  'departments/ecg':'تخطيط القلب وإيكو القلب','departments/abr':'تخطيط السمع ABR'
 }
 export const legal = {privacy:'سياسة الخصوصية',terms:'الشروط والأحكام',cookies:'سياسة ملفات تعريف الارتباط',sitemap:'خريطة الموقع'}
-export const pages = {'':'الرئيسية',...Object.assign({},...Object.values(groups)),awareness:'التوعية الطبية',contact:'اتصل بنا',...legal,...departments,...Object.fromEntries(labPaths.map((k,i)=>[k,labs[i]])),
+export const pages = {'':'الرئيسية',en:'English patient guide',...Object.assign({},...Object.values(groups)),awareness:'التوعية الطبية',contact:'اتصل بنا',...legal,...departments,...Object.fromEntries(labPaths.map((k,i)=>[k,labs[i]])),
  ...Object.fromEntries(Object.entries(scans).map(([k,v])=>['radiology/'+k,v]))}
 export const admin = ['الصفحات','الشرائح والصور','الأقسام','الأشعة','المختبرات والتحاليل','العيادات','الأطباء','الحجوزات','الزيارات المنزلية','طلبات التقارير','النتائج الطبية','الشكاوى','الاستبيانات','الوظائف والطلبات','المقالات','الأخبار','الفيديوهات','المؤتمرات','الدوام','التواصل','المستخدمون والصلاحيات','الإعدادات ومحركات البحث','سجل العمليات','النسخ الاحتياطي']
 export const slides = [

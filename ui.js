@@ -14,10 +14,13 @@ document.addEventListener('keydown',e=>{
 find('#search')?.addEventListener('click',()=>find('header + dialog').showModal())
 find('#matches')?.parentElement.querySelector('input')?.addEventListener('input',e=>{
  const q=e.target.value.trim().toLowerCase()
- all('#matches a').forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q))
+ const results=all('#matches a')
+ results.forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q))
+ if(!find('#search-empty'))find('#matches').insertAdjacentHTML('beforeend','<p id="search-empty" role="status">لم نجد نتائج مطابقة.</p>')
+ find('#search-empty').hidden=results.some(a=>!a.hidden)
 })
 if(find('.hero')){
- const slides=all('article'), dots=all('.dot'), buttons=all('.controls button')
+ const slides=all('.hero article'), dots=all('.dot'), buttons=all('.controls button')
  let index=0, timer, start
  function show(n){
   index=(n+slides.length)%slides.length
@@ -61,3 +64,7 @@ function filterDirectory(){
  find('#match-count').textContent=!q?'':count?'عدد النتائج '+count:'لا توجد نتائج مطابقة. جرّب اسماً آخر أو اتصل بالمركز.'
 }
 find('#finder')?.addEventListener('input',filterDirectory)
+
+for(const el of all('nav details')){
+ el.addEventListener('toggle',()=>{if(el.open)all('nav details').forEach(other=>{if(other!==el)other.open=false})})
+}

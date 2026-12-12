@@ -8,11 +8,14 @@ export function seal(value,aad){
  c.setAAD(Buffer.from(aad))
  return Buffer.concat([iv,c.update(JSON.stringify(value)),c.final(),c.getAuthTag()]).toString('base64')
 }
-function decode(row){
- const b=Buffer.from(row.payload,'base64'),d=createDecipheriv('aes-256-gcm',key,b.subarray(0,12))
- d.setAAD(Buffer.from(row.bucket+'/'+row.id))
+export function unseal(payload,aad){
+ const b=Buffer.from(payload,'base64'),d=createDecipheriv('aes-256-gcm',key,b.subarray(0,12))
+ d.setAAD(Buffer.from(aad))
  d.setAuthTag(b.subarray(-16))
- return {...JSON.parse(Buffer.concat([d.update(b.subarray(12,-16)),d.final()]).toString()),id:row.id,created:Number(row.created)}
+ return JSON.parse(Buffer.concat([d.update(b.subarray(12,-16)),d.final()]).toString())
+}
+function decode(row){
+ return {...unseal(row.payload,row.bucket+'/'+row.id),id:row.id,created:Number(row.created)}
 }
 let connection
 async function open(){
@@ -22,16 +25,66 @@ async function open(){
   const url=new URL(env.DATABASE_URL)
   for(const k of [...url.searchParams.keys()]) if(k.startsWith('ssl'))url.searchParams.delete(k)
   const pool=new Pool({connectionString:url.href,max:2,ssl:{rejectUnauthorized:true,ca:env.DATABASE_CA_BASE64?Buffer.from(env.DATABASE_CA_BASE64,'base64').toString():undefined},allowExitOnIdle:true})
-  return async(q,args)=>(await pool.query(q.replaceAll('?',(()=>{let i=0;return ()=>'$'+(++i)})()),args)).rows
+  const execute=async(client,q,args)=>{
+   let i=0
+   return (await client.query(q.replaceAll('?',()=>'$'+(++i)),args)).rows
+  }
+  return {
+   query:(q,args)=>execute(pool,q,args),
+   batch:async statements=>{
+    const client=await pool.connect()
+    try{
+     await client.query('BEGIN')
+     for(const [q,...args] of statements)await execute(client,q,args)
+     await client.query('COMMIT')
+    }catch(e){await client.query('ROLLBACK');throw e}
+    finally{client.release()}
+   }
+  }
  }
  if(env.NETLIFY||env.LOCAL_ONLY!=='1')throw Error('PostgreSQL required')
  const mod='node:sqlite'
  const {DatabaseSync}=await import(mod)
  const db=new DatabaseSync(env.DB_FILE||'local.sqlite')
  db.exec(readFileSync('schema.sql','utf8'))
- return async(q,args)=>db.prepare(q).all(...args)
+ db.exec('PRAGMA busy_timeout=5000')
+ return {
+  query:(q,args)=>db.prepare(q).all(...args),
+  batch:statements=>{
+   db.exec('BEGIN IMMEDIATE')
+   try{
+    for(const [q,...args] of statements)db.prepare(q).run(...args)
+    db.exec('COMMIT')
+   }catch(e){db.exec('ROLLBACK');throw e}
+  }
+ }
 }
-export async function sql(q,...args){connection??=open();return (await connection)(q,args)}
+async function database(){
+ connection??=open()
+ try{return await connection}catch(e){connection=undefined;throw e}
+}
+export async function sql(q,...args){return (await database()).query(q,args)}
+export async function batch(statements){return (await database()).batch(statements)}
+export const insertSQL='INSERT INTO records(bucket,id,payload,created) VALUES(?,?,?,?)'
+export async function saveRequest(entries){
+ const now=Date.now()
+ return batch(entries.map(([bucket,id,value])=>[insertSQL,bucket,id,seal(value,bucket+'/'+id),now]))
+}
+export async function backup(){
+ const rows=await sql("SELECT * FROM records WHERE bucket <> 'sessions'")
+ return seal(rows,'backup')
+}
+export async function restore(data){
+ const rows=unseal(data,'backup')
+ if(!Array.isArray(rows)||!rows.length)throw Error('Empty backup')
+ if((await sql('SELECT id FROM records LIMIT 1')).length)throw Error('Restore requires an empty database')
+ const statements=rows.map(row=>{
+  decode(row)
+  return [insertSQL,row.bucket,row.id,row.payload,Number(row.created)]
+ })
+ await batch(statements)
+ return rows.length
+}
 export async function get(b,id){
  const [r]=await sql('SELECT * FROM records WHERE bucket=? AND id=?',b,id)
  return r?decode(r):null

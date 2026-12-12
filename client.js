@@ -1,20 +1,22 @@
+import {summaries} from './experience.js'
 import {selection,labPath} from './directory.js'
 import {pages,labs,departments,scans,groups} from './routes.js'
 import {days,forms,labels,categories} from './catalog.js'
 import {$,esc,api,options,values,pdf} from './shared.js'
+const preview=document.body.hasAttribute('data-preview')
 const page=document.body.dataset.page
 let records=[]
 const of=t=>records.filter(r=>r.type===t)
 const names=t=>of(t).map(r=>r.title)
 const date=()=>new Date(Date.now()+10800000).toISOString().slice(0,10)
 const image=r=>r.image?'<img loading="lazy" alt="'+esc(r.title)+'" src="'+esc(r.image)+'">':''
-const card=r=>`<article class="panel">${image(r)}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
+const card=r=>`<article class="panel">${image(r)}${r.type==='video'&&/\.(mp4|webm)(\?|$)/i.test(r.link||'')?'<video controls playsinline preload="none" aria-label="'+esc(r.title)+'" src="'+esc(r.link)+'"></video>':''}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
  ${r.price?'<p>التكلفة '+esc(r.price)+'</p>':''}${r.requirements?'<p>المتطلبات '+esc(r.requirements)+'</p>':''}
  ${r.link?'<a rel="noopener noreferrer" href="'+esc(r.link)+'">فتح الرابط ↗</a>':''}
  ${['doctor','clinic','lab','department','scan'].includes(r.type)?'<button class="btn" data-item="'+esc(r.id)+'">حجز موعد</button>':''}
  ${r.type==='article'?'<button class="outline" data-share="'+esc(r.id)+'">مشاركة</button>':''}</article>`
 function makeForm(root,k,selected='',item){
- if(k==='careers'&&!names('job').length){root.textContent='لا توجد وظائف مفتوحة حالياً.';return}
+ if(k==='careers'&&!names('job').length){root.textContent=preview?'تظهر الوظائف المنشورة ونموذج التقديم بعد الاتصال بالخادم.':'لا توجد وظائف منشورة حالياً. عند فتح التقديم ستظهر شروط الوظيفة ونموذج إرسال السيرة الذاتية هنا.';return}
  const preset=selection(selected,item)
  const lists={department:[...Object.values(departments),'العيادات الطبية',...names('department')],doctor:names('doctor'),type:['شكوى','اقتراح'],job:names('job')}
  function field(key){
@@ -23,13 +25,14 @@ function makeForm(root,k,selected='',item){
   const choices=lists[n]||(/^r\d$/.test(n)?['1','2','3','4','5']:null)
   const current=preset[n]||''
   const type=({date:'date',time:'time',phone:'tel',cv:'file',file:'file',code:'password'})[n]||'text'
+  if(/^r\d$/.test(n))return '<fieldset><legend>'+labels[n]+'</legend><div class="rating">'+[1,2,3,4,5].map(v=>'<label><input type="radio" required name="'+n+'" value="'+v+'"><span>'+v+'</span></label>').join('')+'</div></fieldset>'
   return `<label>${labels[n]}${opt?' (اختياري)':''}${choices?`<select name="${n}" ${req}><option value="">اختر</option>${options(choices,current)}</select>`:['notes','message'].includes(n)?`<textarea name="${n}" maxlength="2000" ${req}></textarea>`:`<input name="${n}" type="${type}" ${req} maxlength="200" ${type==='file'?'accept="application/pdf"':type==='date'?'min="'+date()+'"':'value="'+esc(current)+'"'}>`}</label>`
  }
  const lookup=['track','results'].includes(k)
- root.innerHTML=`<form><p>${lookup?'أدخل الرقم والرمز الخاصين بالخدمة.':k==='request-report'?'استخدم رقم الملف ورمز النتيجة الذي سلّمه لك المركز.':k==='survey'?'قيّم كل بند من 1 (ضعيف) إلى 5 (ممتاز).':['booking','home-visit'].includes(k)?'يخضع الطلب لمراجعة الإدارة والتأكد من توفر الخدمة.':''}</p><div class="fields">${forms[k].split(' ').map(field).join('')}</div><input name="website" hidden tabindex="-1" autocomplete="off">
+ root.innerHTML=`<form autocomplete="off"><strong>${pages[k]}</strong><p>${summaries[k]||''}</p><p>${lookup?'أدخل الرقم والرمز الخاصين بالخدمة.':k==='request-report'?'استخدم رقم الملف ورمز النتيجة الذي سلّمه لك المركز.':k==='survey'?'قيّم كل بند من 1 (ضعيف) إلى 5 (ممتاز).':['booking','home-visit'].includes(k)?'يخضع الطلب لمراجعة الإدارة والتأكد من توفر الخدمة.':''}</p><div class="fields">${forms[k].split(' ').map(field).join('')}</div><input name="website" hidden tabindex="-1" autocomplete="off">
  ${lookup?'':'<label><input type="checkbox" required name="consent"> أوافق على <a href="/privacy" target="_blank">سياسة الخصوصية</a></label>'}
  <button class="btn">${k==='results'?'تحميل التقرير':lookup?'متابعة':'إرسال'}</button><output role="status"></output></form>`
- if(k==='home-visit'&&navigator.geolocation){
+ if(k==='home-visit'&&!preview&&navigator.geolocation){
   const locate=document.createElement('button')
   locate.type='button';locate.textContent='استخدام موقعي الحالي'
   const loc=root.querySelector('[name=location]')
@@ -64,17 +67,27 @@ function makeForm(root,k,selected='',item){
   exam.oninput=refreshDoctors
   refreshChoices()
  }
+ if(preview){
+  form.querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=true)
+  form.querySelector('button').textContent='للمعاينة فقط'
+  form.onsubmit=e=>e.preventDefault()
+  const privacy=form.querySelector('a');if(privacy)privacy.href='privacy.html'
+  out.textContent='شغّل الخادم لتفعيل الإرسال.'
+  return
+ }
+ const submit=form.querySelector('button.btn')
  form.onsubmit=async e=>{
   e.preventDefault()
-  form.querySelector('button').disabled=true
+  if(submit.disabled)return
+  submit.disabled=true
   out.textContent='جارٍ التحقق…'
   try{
    const r=await api(k,await values(form))
-   if(r.file){pdf(r.file);form.reset();out.textContent='بدأ تنزيل التقرير.'}
+   if(r.file){pdf(r.file);form.reset();out.textContent='بدأ تنزيل التقرير. احفظه في مكان خاص.'}
    else if(r.status)out.textContent='حالة الطلب — '+r.status
-   else root.innerHTML='<h3>استلمنا طلبك</h3><p>رقم المتابعة <bdi>'+esc(r.ref)+'</bdi><br>رمز المتابعة <bdi>'+esc(r.code)+'</bdi></p><p>احتفظ بهما بأمان. لا يعني الاستلام تأكيد الموعد.</p><a class="btn" href="/track">متابعة الطلب</a>'
+   else root.innerHTML='<div class="receipt" role="status"><strong>تم الاستلام</strong><h3>'+esc(pages[k])+'</h3><p>رقم المتابعة <bdi>'+esc(r.ref)+'</bdi><br>رمز المتابعة <bdi>'+esc(r.code)+'</bdi></p><p>احتفظ بهما بأمان. '+(['booking','home-visit'].includes(k)?'الطلب بانتظار التأكيد.':'')+'</p><a class="btn" href="/track">متابعة الطلب</a></div>'
   }catch(err){out.textContent=err.message}
-  finally{if(form.isConnected)form.querySelector('button').disabled=false}
+  finally{if(form.isConnected)submit.disabled=false}
  }
 }
 function display(){
@@ -115,7 +128,7 @@ function display(){
   $('#filters').innerHTML='<div class="fields"><label>البحث<input id="term"></label><label>التصنيف<select id="cat"><option value="">الكل</option>'+options(cats)+'</select></label><label>تاريخ النشر<input id="when" type="date"></label></div>'
   const filter=()=>{
    const filtered=items.filter(x=>(x.title+' '+x.text).includes($('#term').value)&&(!$('#cat').value||x.category===$('#cat').value)&&(!$('#when').value||x.date===$('#when').value)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))
-   dynamic.innerHTML=filtered.length?filtered.map(x=>'<section id="post-'+esc(x.id)+'">'+card(x)+(type==='article'?'مقالات ذات صلة '+items.filter(y=>y.id!==x.id&&y.category===x.category).slice(0,3).map(y=>'<a href="#post-'+esc(y.id)+'">'+esc(y.title)+'</a>').join(' • '):'')+'</section>').join(''):'<p>لا توجد مواد مطابقة منشورة حالياً.</p>'
+   dynamic.innerHTML=filtered.length?filtered.map(x=>'<section id="post-'+esc(x.id)+'">'+card(x)+(type==='article'&&filtered.some(y=>y.id!==x.id&&y.category===x.category)?'مقالات ذات صلة '+filtered.filter(y=>y.id!==x.id&&y.category===x.category).slice(0,3).map(y=>'<a href="#post-'+esc(y.id)+'">'+esc(y.title)+'</a>').join(' • '):'')+'</section>').join(''):'<p>لا توجد مواد مطابقة منشورة حالياً.</p>'
   }
   $('#filters').oninput=filter;filter()
   if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()
@@ -150,15 +163,22 @@ function display(){
  }
  if(!page)of('slide').forEach(x=>{
   const a=document.querySelectorAll('.hero article')[Number(x.target)-1]
-  if(a){a.querySelector('h1').textContent=x.title;a.querySelector('p').textContent=x.text||'';if(x.image)a.querySelector('img').src=x.image}
+  if(a){a.querySelector('.hero-title').textContent=x.title;a.querySelector('p').textContent=x.text||'';if(x.image)a.querySelector('img').src=x.image}
  })
- for(const x of of('social'))if(x.link)$('#social').insertAdjacentHTML('beforeend','<a href="'+esc(x.link)+'">'+esc(x.title)+'</a>')
+ for(const el of [$('#social'),$('#top-social')])if(el)for(const x of of('social'))if(x.link)el.insertAdjacentHTML('beforeend','<a rel="noopener" href="'+esc(x.link)+'">'+esc(x.title)+'</a>')
+ for(const x of records){
+  const path=({lab:'laboratory',doctor:'clinics',clinic:'clinics',article:'awareness',news:'media',job:'careers',video:'videos',conference:'conferences',scan:'radiology',department:'departments'})[x.type]
+  if(path)$('#matches').insertAdjacentHTML('beforeend','<a href="/'+path+(['article','news','conference','video'].includes(x.type)?'#post-'+esc(x.id):'')+'">'+esc(x.title)+'</a>')
+ }
 }
 async function init(){
- if(page==='admin'){await import('./dashboard.js');return}
- $('#lang').onclick=()=>alert("English enquiries: +967 780000254 • Taiz Street, Sana'a")
+ if(page==='admin'){
+  if(preview){$('#console').textContent='لوحة الإدارة متاحة على المسار /admin بعد تشغيل الخادم.';return}
+  await import('./dashboard.js');return
+ }
+
  document.addEventListener('click',async e=>{
-  const el=e.target.closest('[data-book],[data-item],[data-share],a[href="/booking"]')
+  const el=e.target.closest('[data-book],[data-item],[data-share],a[href="/booking"],a[href="booking.html"]')
   if(!el)return
   e.preventDefault()
   if(el.dataset.share){
@@ -171,8 +191,12 @@ async function init(){
   $('#book').showModal()
  })
  if($('#request'))makeForm($('#request'),page)
+ if(preview){
+  if($('#filters'))$('#dynamic').textContent='يُعرض المحتوى المنشور عند الاتصال بالخادم.'
+  return
+ }
  try{records=await api('public')}catch{
-  if($('#filters')||page==='careers')$('#dynamic').textContent='تعذر تحميل المحتوى. حاول لاحقاً.'
+  if($('#filters')||page==='careers'||page==='clinics'||page==='laboratory')$('#dynamic').innerHTML='<p role="alert">تعذر تحميل البيانات المحدثة. <a href="/contact">تواصل مع المركز</a></p>'
   return
  }
  display()

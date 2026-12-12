@@ -4,13 +4,13 @@ import {randomBytes} from 'node:crypto'
 import {readFileSync,existsSync} from 'node:fs'
 import {pages} from './routes.js'
 import './build.js'
-Object.assign(process.env,{DATA_KEY:randomBytes(32).toString('hex'),ADMIN_PASSWORD:randomBytes(20).toString('hex'),LOCAL_ONLY:'1',DB_FILE:':memory:',DATABASE_URL:'',ADMIN_WEBHOOK:'',PATIENT_WEBHOOK:''})
+Object.assign(process.env,{DATA_KEY:randomBytes(32).toString('hex'),ADMIN_PASSWORD:randomBytes(20).toString('hex'),LOCAL_ONLY:'1',PDF_SCANNER_URL:'',ADMIN_TOTP_SECRET:'',NETLIFY:'',DB_FILE:':memory:',DATABASE_URL:'',ADMIN_WEBHOOK:'',PATIENT_WEBHOOK:''})
 const {default:handler}=await import('./api.js')
 const {sql}=await import('./store.js')
 for(const k of [...Object.keys(pages),'admin','404'])test('page /'+k,()=>{
  const html=readFileSync('dist/'+(k.replaceAll('/','-')||'index')+'.html','utf8')
  assert.match(html,/dir="rtl"/)
- assert.match(html,/<h1>/)
+ assert.equal((html.match(/<h1[ >]/g)||[]).length,1)
  for(const [,path] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)){
   assert.ok(existsSync('dist'+path)||Object.hasOwn(pages,path.slice(1)),path)
  }
@@ -23,7 +23,8 @@ async function send(action,p={},status=200){
  assert.equal(r.status,status,action+' '+(data.error||''))
  return data
 }
-const file=Buffer.from('%PDF-1.4\n% test\n%%EOF').toString('base64')
+import {documentSample} from './fixture.js'
+const file=documentSample()
 const person={full:'اختبار',phone:'777777777',date:'2099-09-01',consent:true,kind:'فحص'}
 test('booking, tracking, status and encryption',async()=>{
  await send('booking',{},400)
@@ -137,4 +138,81 @@ test('protocol staging, publishing, uniqueness and withdrawal',async()=>{
  await send('save',entry,400)
  await send('save',{...entry,id,approved:false})
  assert.equal(await read(),undefined)
+})
+import {otp,verifyOtp,pdf} from './security.js'
+const {saveRequest,backup,restore,unseal,get,put,remove}=await import('./store.js')
+test('reject static PDF impostors and active content',async()=>{
+ await assert.rejects(pdf(Buffer.from('%PDF-1.7\n%%EOF').toString('base64')))
+ await assert.rejects(pdf(Buffer.from(Buffer.from(file,'base64').toString().replace('/Catalog','/Launch ')).toString('base64')))
+ assert.equal(await pdf(file),file)
+})
+test('single request transaction rolls back on collision',async()=>{
+ await put('fixture','already',{n:1})
+ await assert.rejects(saveRequest([['fixture','first',{n:2}],['fixture','already',{n:3}]]))
+ assert.equal(await get('fixture','first'),null)
+ assert.equal((await get('fixture','already')).n,1)
+ await remove('fixture','already')
+})
+test('Arabic digits and validation of dates and consent',async()=>{
+ const data={...person,phone:'٧٧٧٧٧٧٧٧٧',department:'اختبار',exam:'test',time:'11:00'}
+ const r=await send('booking',data)
+ assert.equal((await get('booking',r.ref)).phone,'777777777')
+ await send('booking',{...data,date:'2020-01-01'},400)
+ await send('booking',{...data,date:'2099-02-30'},400)
+ await send('booking',{...data,consent:false},400)
+ await send('booking',{...data,website:'spam'},400)
+})
+test('overview and paged access are permission scoped',async()=>{
+ const {total,rows}=await send('page',{b:'booking',page:0})
+ assert.ok(total>0&&rows.length<=10)
+ const survey=await send('page',{b:'survey',page:0})
+ assert.deepEqual(survey.scores,[1,2,3,4,5,5])
+ const pass=randomBytes(16).toString('hex')
+ await send('save',{b:'users',id:'desk',pass,role:'booking'})
+ const users=await send('page',{b:'users',page:0})
+ assert.ok(users.rows.every(x=>!x.digest&&!x.salt))
+ await send('logout')
+ await send('login',{user:'desk',pass})
+ const overview=await send('overview')
+ assert.deepEqual(Object.keys(overview).sort(),['booking','home-visit'])
+ await send('page',{b:'results',page:0},403)
+ await send('backup',{pass},403)
+ await send('logout')
+ await send('login',{user:'admin',pass:process.env.ADMIN_PASSWORD})
+})
+test('encrypted backup is authenticated and cannot overwrite an active store',async()=>{
+ const {data}=await send('backup',{pass:process.env.ADMIN_PASSWORD})
+ const records=unseal(data,'backup')
+ assert.ok(records.length&&records.every(x=>x.bucket!=='sessions'))
+ assert.ok(!data.includes(person.phone))
+ assert.throws(()=>unseal((data[0]==='A'?'B':'A')+data.slice(1),'backup'))
+ await assert.rejects(restore(data),/empty database/)
+})
+test('expired report codes are denied',async()=>{
+ const ref='TEMP',r=await send('save',{b:'results',id:ref,verified:true,file})
+ const row=await get('results',ref)
+ await put('results',ref,{...row,expires:Date.now()-1})
+ await send('results',r,400)
+})
+test('TOTP fixed test vector, authentication and prevention of reuse',async()=>{
+ const secret='GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
+ const seed=Buffer.from('12345678901234567890')
+ assert.equal(otp(seed,1),'287082')
+ assert.equal(verifyOtp(secret,'287082',1),1)
+ const user='admin',pass=process.env.ADMIN_PASSWORD
+ await send('logout')
+ process.env.ADMIN_TOTP_SECRET=secret
+ try{
+  await send('login',{user,pass},400)
+  const code=otp(seed,Math.floor(Date.now()/30000))
+  await send('login',{user,pass,otp:code})
+  await send('logout')
+  await send('login',{user,pass,otp:code},400)
+ }finally{delete process.env.ADMIN_TOTP_SECRET}
+})
+test('public build excludes private files and consistently resolves module imports',()=>{
+ for(const file of ['api.js','schema.sql','store.js','test.js','security.js','maintenance.js','.env','local.sqlite'])assert.equal(existsSync('dist/'+file),false)
+ for(const file of ['client.js','shared.js','dashboard.js','experience.js','directory.js']){
+  for(const match of readFileSync('dist/'+file,'utf8').matchAll(/(?:from |import\()['"]\.\/([^'"]+)/g))assert.ok(existsSync('dist/'+match[1]))
+ }
 })

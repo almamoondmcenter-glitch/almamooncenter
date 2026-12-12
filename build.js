@@ -1,29 +1,45 @@
-import {writeFileSync as write,mkdirSync,rmSync,copyFileSync as copy} from 'node:fs'
+import {writeFileSync as write,readFileSync as read,mkdirSync,rmSync,copyFileSync as copy} from 'node:fs'
 import {render} from './views.js'
-import {name,address,pages} from './routes.js'
+import {name,address,pages,labPaths} from './routes.js'
+import {info} from './catalog.js'
+import {labGuide} from './guide.js'
+import {summaries} from './experience.js'
 const snapshot=process.argv.includes('--snapshot')
 const dest=snapshot?'':'dist/'
 const base=process.env.SITE_URL||process.env.URL
 const url=base?new URL(base).origin:''
+const modules=['routes.js','catalog.js','experience.js','directory.js','shared.js','client.js']
 if(!snapshot){
  rmSync('dist',{force:true,recursive:true})
  mkdirSync('dist')
  mkdirSync('functions',{recursive:true})
- for(const item of ['logo.svg','style.css','ui.js','client.js','shared.js','dashboard.js','directory.js','catalog.js','routes.js',...Array.from({length:4},(_,i)=>'photo'+i+'.webp')])copy(item,dest+item)
+ for(const item of ['logo.svg','style.css','ui.js','dashboard.js',...modules,...Array.from({length:4},(_,i)=>'photo'+i+'.webp')])copy(item,dest+item)
  write('functions/api.mjs',"export {default} from '../api.js'\n")
+}else{
+ const preview=modules.map(file=>read(file,'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
+ write('preview.js',`(()=>{const notice=document.createElement('div')
+ notice.className='preview'
+ notice.textContent='معاينة محلية • الإرسال والإدارة يتطلبان تشغيل الخادم'
+ document.body.prepend(notice)
+ ${preview}
+ })()`)
 }
 let redirects='/api /.netlify/functions/api 200\n'
 for(const k of [...Object.keys(pages),'admin','404']){
  const file=(k.replaceAll('/','-')||'index')+'.html'
  if(k&&k!=='404')redirects+='/'+k+' /'+file+' 200\n/'+k+'/ /'+file+' 200\n'
  const title=(pages[k]||'')+' | '+name
+ const description=summaries[k]||labGuide[labPaths.indexOf(k)]?.[0]||info[k.split('/').at(-1)]?.[0]||title+'، '+address
  const schema={'@context':'https://schema.org','@type':['MedicalOrganization','LocalBusiness'],name,address,telephone:'+967780000254',...(url?{url}: {})}
- const extra=`<meta property="og:title" content="${title}"><meta property="og:description" content="${title} — ${address}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">${url?'<meta property="og:image" content="'+url+'/photo0.webp"><meta property="og:url" content="'+url+'/'+k+'">':''}<script type="application/ld+json">${JSON.stringify(schema)}</script>`
- let html=render(k,url).replace('</head>',extra+'</head>')
- if(!url||!(k in pages)||['results','track'].includes(k))html=html.replace('index,follow','noindex,nofollow')
+ const paths=['',...(k.includes('/')?[k.split('/')[0]]:[]),k]
+ const trail={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:paths.map((path,i)=>({'@type':'ListItem',position:i+1,name:pages[path],item:url+'/'+path}))}
+ const image=url+'/photo'+(k.startsWith('laboratory')?1:k==='clinics'?2:k==='about'?3:0)+'.webp'
+ const extra=`<meta property="og:title" content="${title}"><meta property="og:locale" content="ar_YE"><meta property="og:description" content="${description}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}">${url?'<meta property="og:image" content="'+image+'"><meta name="twitter:image" content="'+image+'"><meta property="og:url" content="'+url+'/'+k+'">':''}<script type="application/ld+json">${JSON.stringify(url&&k&&pages[k]?[schema,trail]:schema)}</script>`
+ let html=render(k,url).replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="'+description+'">').replace('</head>',extra+'</head>')
+ if(snapshot||!url||!(k in pages)||['results','track'].includes(k))html=html.replace('index,follow','noindex,nofollow')
  if(snapshot){
   html=html.replace(/href="\/([^"]*)"/g,(_,path)=>'href="'+(path.includes('.')?path:(path.replaceAll('/','-')||'index')+'.html')+'"').replaceAll('src="/','src="')
-  html=html.replace('<script type="module" src="client.js"></script>', '<script src="preview.js" defer></script>')
+  html=html.replace('<body data-page','<body data-preview data-page').replace('<script type="module" src="client.js"></script>', '<script src="preview.js" defer></script>')
  }
  write(dest+file,html)
 }
