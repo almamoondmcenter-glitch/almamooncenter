@@ -64,3 +64,77 @@ test('content role cannot access patient data',async()=>{
  await send('logout')
  await send('list',{b:'content'},401)
 })
+import {selection,labPath} from './directory.js'
+import {departments,scans,labs,labPaths} from './routes.js'
+const readPage=k=>readFileSync('dist/'+k.replaceAll('/','-')+'.html','utf8')
+test('ten departments and clinic link with accurate booking context',()=>{
+ assert.equal(Object.keys(departments).length,10)
+ assert.deepEqual(selection(),{kind:'',doctor:'',department:'',exam:''})
+ for(const path of [...Object.keys(departments),'clinics']){
+  assert.ok(readPage('departments').includes('data-book="'+path+'"'))
+  assert.equal(selection(path).department,pages[path])
+ }
+})
+for(const id of Object.keys(scans))test('scan details and booking '+id,()=>{
+ const path='radiology/'+id,html=readPage(path)
+ for(const part of ['class="exam"','كيف يُجرى الفحص','الاستخدامات','الأسئلة الشائعة','data-rule="preparation"','data-rule="duration"','data-rule="aftercare"','data-book="'+path+'"','المصدر الطبي'])assert.ok(html.includes(part),part)
+ assert.equal(selection(path).department,pages.radiology)
+ assert.equal(selection(path).exam,pages[path])
+})
+for(const path of labPaths)test('lab category '+path,()=>{
+ const category=pages[path]
+ assert.equal(labPath(category),path)
+ assert.equal(selection(path).exam,category)
+ assert.equal(selection(path).department,pages.laboratory)
+ assert.ok(readPage(path).includes('data-lab='))
+ assert.ok(readPage('laboratory').includes('href="/'+path+'"'))
+})
+test('lab approval flags are independent on server and react to edits',async()=>{
+ await send('login',{user:'admin',pass:process.env.ADMIN_PASSWORD})
+ const lab={b:'lab',type:'lab',category:labs[1],title:'lab-test',approved:true,price:'test-only',requirements:'review'}
+ await send('save',lab)
+ const read=async()=> (await send('public')).find(x=>x.title===lab.title)
+ let r=await read()
+ assert.ok(!('price' in r)&&!('requirements' in r))
+ await send('save',{...lab,id:r.id,priceApproved:true})
+ assert.equal((await read()).price,lab.price)
+ assert.equal((await read()).requirements,undefined)
+ await send('save',{...lab,id:r.id,requirementsApproved:true})
+ assert.equal((await read()).price,undefined)
+ assert.equal((await read()).requirements,lab.requirements)
+ await send('delete',{b:'lab',id:r.id})
+ assert.equal(await read(),undefined)
+})
+test('clinic approval, physician association, booking and revocation',async()=>{
+ const clinic={b:'content',type:'clinic',title:'test-clinic',text:'fixture',approved:true}
+ const doctor={b:'content',type:'doctor',title:'test-doctor',approved:true}
+ await send('save',doctor,400)
+ await send('save',clinic)
+ const id=(await send('public')).find(x=>x.type==='clinic').id
+ await send('save',{...doctor,clinicId:id})
+ const read=async()=>(await send('public')).find(x=>x.type==='doctor')
+ const row=await read(),request={...person,...selection('',row),time:'10:00'}
+ assert.equal(request.exam,clinic.title)
+ assert.equal(request.doctor,doctor.title)
+ await send('booking',request)
+ await send('save',{...clinic,id,title:'renamed'})
+ assert.equal((await read()).category,'renamed')
+ await send('booking',request,400)
+ await send('save',{...clinic,id,approved:false})
+ assert.equal(await read(),undefined)
+ await send('delete',{b:'content',id})
+ assert.equal(await read(),undefined)
+})
+test('protocol staging, publishing, uniqueness and withdrawal',async()=>{
+ const entry={b:'content',type:'protocol',title:'test',target:'radiology/mri',duration:'test-only'}
+ await send('save',{...entry,target:'about'},400)
+ await send('save',entry)
+ const read=async()=>(await send('public')).find(x=>x.type==='protocol')
+ assert.equal(await read(),undefined)
+ const id=(await send('list',{b:'content'})).find(x=>x.type==='protocol').id
+ await send('save',{...entry,id,approved:true})
+ assert.equal((await read()).duration,'test-only')
+ await send('save',entry,400)
+ await send('save',{...entry,id,approved:false})
+ assert.equal(await read(),undefined)
+})

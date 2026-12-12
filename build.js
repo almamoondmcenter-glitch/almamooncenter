@@ -9,7 +9,7 @@ if(!snapshot){
  rmSync('dist',{force:true,recursive:true})
  mkdirSync('dist')
  mkdirSync('functions',{recursive:true})
- for(const item of ['logo.svg','style.css','ui.js','client.js','shared.js','dashboard.js','catalog.js','routes.js',...Array.from({length:4},(_,i)=>'photo'+i+'.webp')])copy(item,dest+item)
+ for(const item of ['logo.svg','style.css','ui.js','client.js','shared.js','dashboard.js','directory.js','catalog.js','routes.js',...Array.from({length:4},(_,i)=>'photo'+i+'.webp')])copy(item,dest+item)
  write('functions/api.mjs',"export {default} from '../api.js'\n")
 }
 let redirects='/api /.netlify/functions/api 200\n'

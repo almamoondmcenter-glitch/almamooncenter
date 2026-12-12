@@ -44,3 +44,20 @@ if(find('.hero')){
  show(0)
  play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
 }
+function filterDirectory(){
+ const input=find('#finder')
+ if(!input)return
+ const normalize=v=>v.toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\s\-ـ]/g,'')
+ const q=normalize(input.value)
+ let count=0
+ for(const el of all('[data-find]')){
+  el.hidden=!normalize(el.textContent+' '+(el.dataset.find||'')).includes(q)
+  if(!el.hidden)count++
+ }
+ for(const grid of all('.index-grid')){
+  grid.hidden=!grid.querySelector('[data-find]:not([hidden])')
+  if(grid.previousElementSibling?.tagName==='H2')grid.previousElementSibling.hidden=grid.hidden
+ }
+ find('#match-count').textContent=!q?'':count?'عدد النتائج '+count:'لا توجد نتائج مطابقة. جرّب اسماً آخر أو اتصل بالمركز.'
+}
+find('#finder')?.addEventListener('input',filterDirectory)

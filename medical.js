@@ -1,5 +1,6 @@
+import {labGuide,extra,situations} from './guide.js'
 import {illustration} from './illustration.js'
-import {pages,departments,scans,labs,groups} from './routes.js'
+import {pages,departments,scans,labs,groups,labPaths} from './routes.js'
 import {info,forms,days} from './catalog.js'
 const key=k=>k.split('/').at(-1)
 const book=k=>`<button class="btn" data-book="${k}">احجز موعداً</button>`
@@ -15,22 +16,52 @@ const icon=(i)=>`<svg viewBox="0 0 40 40" width="44" height="44" fill="none" str
 'M3 19H11L15 11L20 29L25 15L29 19H37M5 13Q7 3 20 9Q33 3 35 13M7 24L20 36L33 24',
 'M6 17C6 0 34 0 34 17C34 24 24 26 24 32C22 40 11 37 12 30M13 18C13 7 27 8 27 17Q27 22 20 24M13 17Q22 16 18 22'
 ][i%10]}"/></svg>`
-const cards=keys=>'<div class="grid">'+keys.map((k,i)=>`<section class="panel">${icon(k.startsWith('radiology/')?0:i)}<h2><a href="/${k}">${pages[k]}</a></h2><p>${info[key(k)][0]}</p><div class="actions"><a href="/${k}">التفاصيل ←</a>${book(k)}</div></section>`).join('')+'</div>'
 const scanKeys=Object.keys(scans).map(x=>'radiology/'+x)
 const call='<div class="actions"><a class="btn" href="tel:+967780000254">اتصل بخدمة العملاء 780000254</a><a href="tel:8000096">المجاني 8000096</a></div>'
+const lead=(image,title,text)=>`<div class="lead"><div><strong>${title}</strong><p>${text}</p></div><img src="/photo${image}.webp" alt="صورة توضيحية للقسم"></div>`
+const guide=()=>'<label class="lookup">ابحث في الدليل<input id="finder" type="search" placeholder="اسم القسم أو الفحص أو اختصاره" autocomplete="off"></label><p role="status" id="match-count"></p>'
+function cards(keys){
+ return '<div class="grid index-grid">'+keys.map((k,i)=>{
+  const lab=labPaths.indexOf(k),scan=scanKeys.includes(k)
+  const graphic=scan?illustration(key(k)):icon(lab>=0?1:k==='clinics'?5:Object.keys(departments).indexOf(k))
+  return `<section class="panel service" data-find><div class="badge-art">${graphic}<span>${String(i+1).padStart(2,'0')}</span></div><h2><a href="/${k}">${pages[k]}</a></h2><p>${lab>=0?labGuide[lab][0]:info[key(k)][0]}</p><div class="actions"><a href="/${k}">التفاصيل ←</a>${book(k)}</div></section>`
+ }).join('')+'</div>'
+}
+const related=keys=>'<h2>خدمات ذات صلة</h2><div class="actions">'+keys.map(k=>'<a class="outline" href="/'+k+'">'+pages[k]+' ←</a>').join('')+'</div>'
+const faq=(q,a)=>'<details class="faq"><summary>'+q+'</summary><p>'+a+'</p></details>'
+const sourceLink=src=>'<p class="source">هذه المعلومات للتوعية ولا تغني عن استشارة الطبيب. <a rel="noopener" href="'+src+'">المصدر الطبي ↗</a></p>'
+const instructions=(k)=>`<section class="protocol"><h2>قبل الفحص وبعده</h2><h3>التحضير</h3><p data-rule="preparation">تواصل مع المركز لتأكيد التحضير الخاص بطلبك قبل الزيارة.</p><div data-duration hidden><h3>مدة الفحص</h3><p data-rule="duration"></p></div><h3>بعد الفحص</h3><p data-rule="aftercare">اطلب من الفريق تعليمات المتابعة الخاصة بالإجراء وموعد استلام التقرير قبل المغادرة.</p></section>`
+function side(k,graphic){
+ return `<aside class="panel reserve">${graphic}<h2>${pages[k]}</h2>${book(k)}<p>يخضع الموعد لتأكيد الإدارة.</p><a href="tel:8000096">الرقم المجاني 8000096</a></aside>`
+}
+function labDetail(k){
+ const i=labPaths.indexOf(k),[desc,use,q,a,ref]=labGuide[i]
+ const src=ref.startsWith('https')?ref:'https://medlineplus.gov/lab-tests/'+(ref?ref+'/':'')
+ return `<div class="detail"><section><strong>دليل المختبرات</strong><p>${desc}</p><h2>لماذا يُطلب التحليل؟</h2><p>${use}</p><h2>التحاليل المنشورة</h2><div data-lab="${i}"><p>لتأكيد توفر تحليل محدد وسعره ومتطلباته، اتصل بالمختبر.</p></div></section>${side(k,icon(1))}</div><h2>الأسئلة الشائعة</h2>${faq(q,a)}${faq('هل توجد تعليمات موحّدة لجميع التحاليل؟','لكل تحليل متطلباته. إذا لم تظهر تعليمات معتمدة، تواصل مع المختبر بشأن طلبك.')}${sourceLink(src)}${related(['laboratory',i===5||i===6?'departments/pathology':'services'])}`
+}
+function detail(k){
+ const name=key(k),scan=scanKeys.includes(k)
+ const [desc,use,method]=info[name]
+ const [q,a,source,...parts]=scan?info[name].slice(3):extra[name]
+ const src=source.startsWith('https')?source:'https://www.radiologyinfo.org/en/info/'+source
+ const focus=situations[name]
+ const next=scan?focus.slice(2).map(x=>'radiology/'+x):({pathology:[labPaths[5],labPaths[6]],ecg:['radiology/echo','radiology/doppler'],ctg:['radiology/ultrasound','radiology/4d'],emg:['departments/eeg'],eeg:['departments/emg']})[name]||['departments','clinics']
+ const breakdown=parts.length?'<h2>مجالات الفحص</h2>'+parts.map(([title,body])=>'<h3>'+title+'</h3><p>'+body+'</p>').join(''):''
+ return `<div class="detail"><section><strong>${scan?focus[0]:'عن الفحص'}</strong><p>${desc}</p>
+ <h2>الاستخدامات ومتى يطلبه الطبيب</h2><p>${use}</p>${breakdown}
+ <h2>كيف يُجرى الفحص؟</h2><p>${method}</p>
+ ${scan?'<h3>عند التواصل مع قسم الأشعة</h3><p>وضّح '+focus[1]+'.</p>':''}
+ ${instructions(k)}</section>${side(k,scan?illustration(name):icon(Object.keys(departments).indexOf(k)))}</div>
+ <h2>الأسئلة الشائعة</h2>${faq(q,a)}${faq('هل يصبح الموعد مؤكداً بمجرد إرسال الطلب؟','يظهر لك رقم متابعة بعد الإرسال. راجع <a href="/track">حالة الطلب</a> لمعرفة قرار الإدارة.')}${faq('كيف أستلم التقرير؟','بعد التحقق من الهوية، استخدم رقم الملف والرمز المسلّم لك عبر <a href="/results">صفحة النتائج</a>.')}
+ ${sourceLink(src)}${related(next)}<p><a href="/${k.split('/')[0]}">عودة إلى الدليل ←</a></p>`
+}
 export function medical(k){
- if(k==='departments'||k==='services')return '<p>اختر القسم للتعرّف على الفحوصات أو ابدأ طلب موعد.</p>'+cards([...Object.keys(departments),'clinics'])+(k==='services'?'<h2>دليل الأشعة</h2>'+cards(scanKeys):'')
- if(k==='radiology')return '<p>'+info.radiology[0]+'</p>'+cards(scanKeys)
- if(k==='laboratory')return '<h2>مختبرات طبية حديثة ودقة في النتائج</h2><p>'+info.laboratory[0]+'</p><div class="grid">'+labs.map((t,i)=>`<section class="panel">${icon(1)}<h2>${t}</h2><div data-lab="${i}"></div>${book('lab'+i)}</section>`).join('')+'</div>'+call
- if(k==='clinics')return '<p>'+info.clinics[0]+'</p>'+call
- if(k.includes('/')&&info[key(k)]){
-  const [desc,use,method,q,a,source]=info[key(k)]
-  const src=source?.startsWith('https')?source:'https://www.radiologyinfo.org/en/info/'+source
-  return `<div class="detail"><section><strong>عن الفحص</strong><p>${desc}</p><h2>الاستخدامات ومتى يطلبه الطبيب</h2><p>${use}</p><h2>كيف يُجرى الفحص؟</h2><p>${method}</p><h2>التحضير والمدة وما بعد الفحص</h2><p>تختلف التعليمات حسب نوع الإجراء والحالة. اسأل المركز عند الحجز عن التحضير والمدة، واطلب تعليمات المتابعة من الفريق قبل المغادرة.</p></section>
-  <aside class="panel">${k.startsWith('radiology/')?illustration(key(k)):icon(Object.keys(departments).indexOf(k))}<h2>${pages[k]}</h2>${book(k)}<p>لا يتأكد الموعد إلا بعد اعتماد الإدارة.</p><a href="tel:8000096">الرقم المجاني 8000096</a></aside></div>
-  <h2>الأسئلة الشائعة</h2>${q?`<details class="faq"><summary>${q}</summary><p>${a}</p></details>`:''}<details class="faq"><summary>كيف أستلم التقرير؟</summary><p>بعد التحقق من الهوية، استخدم رقم الملف والرمز المسلّم لك عبر <a href="/results">صفحة النتائج</a>.</p></details>
-  <p>المعلومات للتوعية ولا تغني عن استشارة الطبيب. ${source?`<a href="${src}">مرجع الفحص ↗</a>`:''}</p><a href="/${k.split('/')[0]}">عودة إلى الدليل ←</a>`
- }
+ if(k==='departments'||k==='services')return lead(3,'دليل المراجع','اختر القسم للتعرّف على الفحوصات أو ابدأ طلب موعد.')+guide()+cards([...Object.keys(departments),'clinics'])+(k==='services'?'<h2>دليل الأشعة</h2>'+cards(scanKeys)+'<h2>دليل المختبر</h2>'+cards(labPaths):'')
+ if(k==='radiology')return lead(0,'دليل التصوير الطبي',info.radiology[0])+guide()+cards(scanKeys)
+ if(k==='laboratory')return lead(1,'مختبرات طبية حديثة ودقة في النتائج',info.laboratory[0])+guide()+cards(labPaths)+'<div id="tests"></div>'+call
+ if(k==='clinics')return lead(2,'العيادات الطبية المتكاملة',info.clinics[0])+'<div id="roster"><h2>التخصصات ومواعيد الأطباء</h2><p>للاستفسار عن التخصصات المتاحة ومواعيد الأطباء، تواصل مع المركز.</p></div><div class="actions">'+book(k)+'</div><br>'+call
+ if(labPaths.includes(k))return labDetail(k)
+ if(k.includes('/')&&info[key(k)])return detail(k)
  if(k==='contact')return '<h2>صنعاء - شارع تعز - جولة تعز</h2>'+call+'<h2>أوقات الدوام</h2>'+days.map((d,i)=>`<div class="card">${d}<b data-day="${i}">يرجى الاتصال للتأكد</b></div>`).join('')
  if(k==='privacy')return '<p>تُجمع بيانات التواصل وتفاصيل الطلب والمرفقات لمعالجة طلبك ومتابعته. يطّلع عليها الموظفون حسب الصلاحيات، وقد تُستخدم خدمة مراسلة لتأكيد الحالة عند تفعيلها. لا تشارك رمز التحقق. للتصحيح أو طلب الحذف أو معرفة مدة الاحتفاظ المعتمدة تواصل مع الإدارة.</p>'+call
  if(k==='cookies')return '<p>تستخدم لوحة التحكم ملف ارتباط ضرورياً للجلسة ينتهي بعد ساعة. لا تستخدم هذه النسخة ملفات تتبع إعلانية. قد يتصل المتصفح بمزود الخطوط ومصادر الوسائط المنشورة.</p>'

@@ -120,3 +120,40 @@ output{display:block;color:#9b3e22;overflow-wrap:anywhere}
 @media(max-width:760px){.detail,.fields{grid-template-columns:1fr}.top .wrap{gap:4px;font-size:11px}.panel{padding:18px}.top button{font-size:10px}.top a:first-child{display:none}}
 .preview{text-align:center;background:#e6f6f6;padding:5px;font-size:13px}
 .panel .exam{width:100%;height:175px;background:#fff;border-radius:12px;padding:10px}
+.lead{background:#eff8fa;display:grid;grid-template-columns:1.8fr 1fr;align-items:center;overflow:hidden;border-radius:22px;margin-bottom:26px}
+.lead>div{padding:32px}
+.lead strong{display:block;font-size:clamp(20px,2vw,30px);line-height:1.55}
+.lead p{margin:12px 0 0}
+.lead img{width:100%;height:230px;object-fit:cover;object-position:50% 44%}
+.lookup{display:block;max-width:620px;font-size:15px}
+.lookup input{margin-top:8px;padding-inline:18px;background:#fbfdff}
+.index-grid{align-items:stretch}
+.index-grid .service{margin:0;transition:box-shadow .2s}
+.service:hover{box-shadow:0 12px 24px #123f5a14}
+.service[hidden],.panel[hidden]{display:none}
+.badge-art{width:100%;display:flex;align-items:center;justify-content:space-between;color:#00736f}
+.badge-art span{background:#eaf6f7;border-radius:30px;padding:2px 12px;letter-spacing:1px}
+.badge-art svg.exam{height:100px;width:155px;padding:4px;background:#f5fafb}
+.service .actions{border-top:1px solid var(--line);padding-top:18px}
+.detail section{min-width:0}
+.detail h2,.protocol h2{font-size:25px}
+.detail h3{margin:14px 0 0}
+.detail p{margin:8px 0 20px}
+.protocol{background:#f3f8fa;padding:10px 22px;border-radius:14px;border-inline-start:4px solid var(--teal)}
+.protocol p{white-space:pre-line}
+.reserve{position:sticky;top:120px}
+.reserve .btn{width:100%}
+.faq{padding:16px 20px}
+.faq summary{font-weight:700;display:flex;justify-content:space-between}
+.faq[open] summary{color:var(--teal)}
+.source{font-size:15px}
+#roster article img{width:140px;height:160px;object-fit:cover;object-position:50% 20%}
+#roster .grid{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+#roster h3{font-size:21px}
+#roster .panel strong:before{display:none}
+@media(max-width:760px){
+ .lead{grid-template-columns:1fr}.lead>div{padding:22px}.lead img{height:155px}
+ .reserve{position:static;order:-1}.reserve h2{display:none}.reserve svg.exam{height:120px}
+ .reserve .btn{margin-top:12px}.detail{gap:12px}.index-grid{gap:14px}
+}
+[hidden]{display:none!important}.lookup input:focus,.lookup select:focus{outline:3px solid #54bfbb;outline-offset:2px}.index-grid .service{min-width:0}.index-grid .service .btn{font-size:15px}.panel .actions a{font-size:15px}

@@ -12,6 +12,7 @@ export const scans = {
  dental:'بانوراما الأسنان ثلاثية الأبعاد',dexa:'قياس كثافة العظام DEXA','4d':'الأشعة التلفزيونية 4D',echo:'إيكو القلب Echo'
 }
 export const labs = ['تحاليل الدم','تحاليل الهرمونات','الكيمياء الحيوية','المناعة','الميكروبيولوجي','الأنسجة والخلايا','فحوصات الأورام','الفحوصات المتخصصة']
+export const labPaths=['blood','hormones','chemistry','immunity','microbiology','histology','oncology','specialized'].map(k=>'laboratory/'+k)
 export const departments = {
  radiology:'الأشعة التشخيصية',laboratory:'المختبرات الطبية',
  'departments/pathology':'فحص الأورام والأنسجة','departments/eeg':'تخطيط الدماغ EEG',
@@ -20,7 +21,7 @@ export const departments = {
  'departments/ecg':'تخطيط القلب وإيكو القلب','departments/abr':'تخطيط السمع ABR'
 }
 export const legal = {privacy:'سياسة الخصوصية',terms:'الشروط والأحكام',cookies:'سياسة ملفات تعريف الارتباط',sitemap:'خريطة الموقع'}
-export const pages = {'':'الرئيسية',...Object.assign({},...Object.values(groups)),awareness:'التوعية الطبية',contact:'اتصل بنا',...legal,...departments,
+export const pages = {'':'الرئيسية',...Object.assign({},...Object.values(groups)),awareness:'التوعية الطبية',contact:'اتصل بنا',...legal,...departments,...Object.fromEntries(labPaths.map((k,i)=>[k,labs[i]])),
  ...Object.fromEntries(Object.entries(scans).map(([k,v])=>['radiology/'+k,v]))}
 export const admin = ['الصفحات','الشرائح والصور','الأقسام','الأشعة','المختبرات والتحاليل','العيادات','الأطباء','الحجوزات','الزيارات المنزلية','طلبات التقارير','النتائج الطبية','الشكاوى','الاستبيانات','الوظائف والطلبات','المقالات','الأخبار','الفيديوهات','المؤتمرات','الدوام','التواصل','المستخدمون والصلاحيات','الإعدادات ومحركات البحث','سجل العمليات','النسخ الاحتياطي']
 export const slides = [

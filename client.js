@@ -1,3 +1,4 @@
+import {selection,labPath} from './directory.js'
 import {pages,labs,departments,scans,groups} from './routes.js'
 import {days,forms,labels,categories} from './catalog.js'
 import {$,esc,api,options,values,pdf} from './shared.js'
@@ -14,15 +15,13 @@ const card=r=>`<article class="panel">${image(r)}<strong>${esc(r.category)}</str
  ${r.type==='article'?'<button class="outline" data-share="'+esc(r.id)+'">مشاركة</button>':''}</article>`
 function makeForm(root,k,selected='',item){
  if(k==='careers'&&!names('job').length){root.textContent='لا توجد وظائف مفتوحة حالياً.';return}
- const lab=/^lab\d$/.test(selected)
- const dept=item?.type==='lab'||lab?'laboratory':item?.type==='doctor'||item?.type==='clinic'?'clinics':selected.split('/')[0]
- const exam=lab?labs[Number(selected.slice(3))]:item?.title||(selected?pages[selected]:'')||''
+ const preset=selection(selected,item)
  const lists={department:[...Object.values(departments),'العيادات الطبية',...names('department')],doctor:names('doctor'),type:['شكوى','اقتراح'],job:names('job')}
  function field(key){
   const n=key.replace('?',''),opt=key.endsWith('?'),req=opt?'':'required'
   if(n==='doctor'&&!lists.doctor.length)return ''
   const choices=lists[n]||(/^r\d$/.test(n)?['1','2','3','4','5']:null)
-  const current=n==='department'?(item?.type==='department'?item.title:pages[dept]):n==='doctor'?item?.title:n==='exam'?exam:n==='kind'&&(selected||item)?'موعد فحص':''
+  const current=preset[n]||''
   const type=({date:'date',time:'time',phone:'tel',cv:'file',file:'file',code:'password'})[n]||'text'
   return `<label>${labels[n]}${opt?' (اختياري)':''}${choices?`<select name="${n}" ${req}><option value="">اختر</option>${options(choices,current)}</select>`:['notes','message'].includes(n)?`<textarea name="${n}" maxlength="2000" ${req}></textarea>`:`<input name="${n}" type="${type}" ${req} maxlength="200" ${type==='file'?'accept="application/pdf"':type==='date'?'min="'+date()+'"':'value="'+esc(current)+'"'}>`}</label>`
  }
@@ -38,6 +37,33 @@ function makeForm(root,k,selected='',item){
   locate.onclick=()=>navigator.geolocation.getCurrentPosition(pos=>loc.value=pos.coords.latitude+','+pos.coords.longitude,()=>loc.placeholder='أدخل الموقع يدوياً')
  }
  const form=root.querySelector('form'),out=form.querySelector('output')
+ if(k==='booking'){
+  const department=form.elements.namedItem('department'),exam=form.elements.namedItem('exam'),doctor=form.elements.namedItem('doctor')
+  const kind=form.elements.namedItem('kind')
+  const hints=document.createElement('datalist')
+  hints.id=root.id==='request'?'pageHints':'modalHints'
+  exam.setAttribute('list',hints.id);form.append(hints)
+  function refreshDoctors(){
+   if(!doctor)return
+   const doctors=of('doctor').filter(x=>x.category===exam.value&&department.value===pages.clinics)
+   const selectedName=doctor.value
+   doctor.innerHTML='<option value="">اختر</option>'+options(doctors.map(x=>x.title),selectedName)
+   doctor.disabled=!doctors.length;doctor.closest('label').hidden=doctor.disabled
+  }
+  function refreshChoices(){
+   const dep=department.value
+   const list=dep===pages.clinics?names('clinic'):dep===pages.laboratory?[...labs,...names('lab')]:dep===pages.radiology?[...Object.values(scans),...names('scan')]:[dep]
+   hints.innerHTML=options(list)
+   refreshDoctors()
+  }
+  department.onchange=()=>{
+   exam.value=''
+   kind.value=department.value===pages.clinics?'موعد عيادة':department.value===pages.laboratory?'تحليل مخبري':'موعد فحص'
+   refreshChoices()
+  }
+  exam.oninput=refreshDoctors
+  refreshChoices()
+ }
  form.onsubmit=async e=>{
   e.preventDefault()
   form.querySelector('button').disabled=true
@@ -57,7 +83,26 @@ function display(){
  if(page==='admin')return
  const type=({awareness:'article',archive:'news',media:'news',conferences:'conference',videos:'video',careers:'job',clinics:'clinic',departments:'department',radiology:'scan',contact:'contact',about:'stat'})[page]
  let items=page===''?of('stat'):type?of(type):[]
- if(page==='clinics')items=items.concat(of('doctor'))
+ if(page==='clinics'){
+  items=[]
+  if(of('clinic').length){
+   $('#roster').innerHTML='<h2>التخصصات ومواعيد الأطباء</h2><label class="lookup">اختر العيادة<select id="specialty"><option value="">جميع التخصصات</option>'+of('clinic').map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title)+'</option>').join('')+'</select></label><div id="team"></div>'
+   const renderRoster=()=>{
+    $('#team').innerHTML=of('clinic').filter(c=>!$('#specialty').value||c.id===$('#specialty').value).map(c=>{
+     const doctors=of('doctor').filter(d=>d.clinicId===c.id)
+     return '<section>'+card(c)+(doctors.length?'<h3>أطباء العيادة</h3><div class="grid">'+doctors.map(d=>'<article class="panel">'+image(d)+'<h3>'+esc(d.title)+'</h3>'+[['المؤهلات',d.summary],['الخبرة',d.text],['أوقات الاستقبال',d.schedule]].filter(([,v])=>v).map(([t,v])=>'<strong>'+t+'</strong><p>'+esc(v)+'</p>').join('')+'<button class="btn" data-item="'+esc(d.id)+'">احجز مع الطبيب</button></article>').join('')+'</div>':'<p>تواصل مع المركز لمعرفة مواعيد استقبال هذه العيادة.</p>')+'</section>'
+    }).join('')
+   }
+   $('#specialty').onchange=renderRoster;renderRoster()
+  }
+ }
+ const protocol=of('protocol').find(x=>x.target===page)
+ if(protocol){
+  document.querySelectorAll('[data-rule]').forEach(el=>{
+   if(protocol[el.dataset.rule])el.textContent=protocol[el.dataset.rule]
+  })
+  if(protocol.duration&&$('[data-duration]'))$('[data-duration]').hidden=false
+ }
  const custom=of('page').find(x=>x.target===(page||'/'))
  if(custom){
   if(['quality-policy','terms','privacy','cookies','about','vision-mission'].includes(page))$('#baseline').hidden=true
@@ -83,7 +128,18 @@ function display(){
    }
   }
  }
- if(page==='laboratory')labs.forEach((l,i)=>$('[data-lab="'+i+'"]').innerHTML=of('lab').filter(x=>x.category===l).map(card).join(''))
+ if(page==='laboratory'&&of('lab').length){
+  $('#tests').innerHTML='<h2>التحاليل المنشورة</h2><div class="grid index-grid">'+of('lab').map(x=>'<div data-find>'+card(x)+'</div>').join('')+'</div>'
+ }
+ if(page.startsWith('laboratory/')){
+  const data=of('lab').filter(x=>labPath(x.category)===page)
+  if(data.length)$('[data-lab]').innerHTML=data.map(card).join('')
+ }
+ if($('#finder')){
+  if(page==='services')dynamic.innerHTML=[...of('department'),...of('scan'),...of('lab')].map(card).join('')
+  for(const el of dynamic.querySelectorAll('.panel'))el.dataset.find=''
+  $('#finder').dispatchEvent(new Event('input'))
+ }
  if(page==='contact'){
   days.forEach((d,i)=>{const r=of('hours').find(x=>x.title===d);if(r)$('[data-day="'+i+'"]').textContent=r.schedule||r.text})
   of('map').slice(0,1).forEach(x=>{

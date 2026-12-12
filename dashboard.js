@@ -32,20 +32,44 @@ async function load(){
  }catch(e){$('#rows').textContent=e.message}
 }
 function edit(x={}){
+ const flag=(key,title)=>'<label><input type="checkbox" name="'+key+'" '+(x[key]?'checked':'')+'> '+title+'</label>'
+ const choose=(name,title,entries,val)=>'<label>'+title+'<select name="'+name+'" required><option value="">اختر</option>'+entries.map(([id,t])=>'<option value="'+esc(id)+'" '+(id===val?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'
  const field=(k,label,type='text',req=false)=>'<label>'+label+'<input type="'+type+'" name="'+k+'" '+(req?'required':'')+' value="'+esc(x[k])+'"></label>'
  let content=''
  if(['content','lab'].includes(b)){
   content='<label>النوع<select name="type">'+Object.entries(types).filter(([k])=>(b==='lab')===(k==='lab')).map(([k,v])=>'<option value="'+k+'" '+(x.type===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+field('title','العنوان أو الاسم','text',true)
-  content+=b==='lab'?'<label>تصنيف التحليل<select name="category">'+options(labs,x.category)+'</select></label>'+field('price','التكلفة والعملة')+field('requirements','المتطلبات'):field('target','مسار الصفحة أو رقم الشريحة')+'<label>التصنيف أو التخصص<input name="category" list="cats" value="'+esc(x.category)+'"><datalist id="cats">'+options(categories)+'</datalist></label>'+field('date','تاريخ النشر','date')+field('author','الكاتب أو المراجع')+field('link','الرابط','url')+field('schedule','المواعيد')+field('summary','الملخص أو المؤهلات')
+  content+=b==='lab'?'<label>تصنيف التحليل<select name="category">'+options(labs,x.category)+'</select></label>'+field('price','التكلفة والعملة')+field('requirements','المتطلبات')+flag('priceApproved','اعتمدت التكلفة للنشر')+flag('requirementsApproved','اعتمدت المتطلبات للنشر'):field('target','مسار الصفحة أو رقم الشريحة')+'<label>التصنيف أو التخصص<input name="category" list="cats" value="'+esc(x.category)+'"><datalist id="cats">'+options(categories)+'</datalist></label>'+field('date','تاريخ النشر','date')+field('author','الكاتب أو المراجع')+field('link','الرابط','url')+field('schedule','المواعيد')+field('summary','الملخص أو المؤهلات')
+  if(b==='content'){
+   content+='<div id="protocolFields" hidden>'+choose('protocolFor','الفحص',Object.entries(pages).filter(([k])=>/^(departments|radiology)\//.test(k)),x.target)+field('preparation','تعليمات التحضير المعتمدة')+field('duration','مدة الفحص المعتمدة')+field('aftercare','تعليمات ما بعد الفحص')+'</div>'
+   content+='<div id="doctorFields" hidden>'+choose('clinicId','العيادة المرتبطة',rows.filter(r=>r.type==='clinic').map(r=>[r.id,r.title+(r.approved?'':' (مسودة)')]),x.clinicId)+'</div>'
+  }
   content+=field('image','رابط الصورة','url')+'<label>المحتوى أو الخبرات والشروط<textarea name="text">'+esc(x.text)+'</textarea></label><label><input type="checkbox" name="approved" '+(x.approved?'checked':'')+'> معتمد للنشر العام</label>'
  }else if(b==='users')content=field('id','اسم المستخدم','text',true)+field('pass','كلمة مرور جديدة من 14 حرفاً على الأقل','password',true)+'<label>الصلاحية<select name="role">'+options(Object.keys(permissions).filter(k=>k!=='super'),x.role)+'</select></label>'
  else if(b==='results')content=field('id','رقم الملف أو الطلب','text',true)+'<label>التقرير PDF<input type="file" name="file" accept="application/pdf" required></label><label><input name="verified" type="checkbox" required> تحققت من الهوية ومطابقة التقرير. سيحل الملف محل السابق للرقم نفسه.</label>'
  $('#edit').innerHTML=content?'<form><div class="fields">'+content+'</div><button class="btn">حفظ</button><output></output></form>':''
  if(!content)return
+ if(b==='content'){
+  const form=$('#edit form'),kind=form.elements.namedItem('type')
+  const refreshFields=()=>{
+   const protocol=kind.value==='protocol',doctor=kind.value==='doctor'
+   for(const [id,active] of [['protocolFields',protocol],['doctorFields',doctor]]){
+    const block=document.getElementById(id)
+    block.hidden=!active
+    block.querySelectorAll('input,select').forEach(el=>el.disabled=!active)
+   }
+   for(const n of ['target','category','author','date','summary','schedule','image','text','link','title']){
+    const el=form.elements.namedItem(n)
+    el.disabled=protocol||doctor&&['category','target','date','author','link'].includes(n)
+    el.closest('label').hidden=el.disabled
+   }
+  }
+  kind.onchange=refreshFields;refreshFields()
+ }
  $('#edit form').onsubmit=async e=>{
   e.preventDefault()
   try{
    const p=await values(e.target)
+   if(p.type==='protocol'){p.target=p.protocolFor;p.title=pages[p.target]}
    const result=await api('save',{b,id:x.id,...p})
    if(result.code)alert('رمز التسليم السري لمدة سبعة أيام، يظهر مرة واحدة فقط\n'+result.code)
    await load()

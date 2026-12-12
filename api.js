@@ -1,4 +1,5 @@
-import {labs} from './routes.js'
+import {publish} from './directory.js'
+import {labs,pages} from './routes.js'
 import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto'
 import {get,put,list,remove,allow,hash} from './store.js'
 import {forms,permissions,types,states,days} from './catalog.js'
@@ -21,7 +22,7 @@ async function notify(key,data){
 const audit=(user,action,b,id)=>put('audit',token(),{user,action,b,idRef:id})
 const allowed=(role,b)=>permissions[role]?.some(p=>p==='*'||p===b||p==='requests'&&['booking','home-visit','request-report'].includes(b))
 const kinds=Object.keys(forms).filter(k=>!['track','results'].includes(k))
-const publicContent=async()=>[...(await list('content')),...(await list('lab'))].filter(x=>x.approved)
+const publicContent=async()=>publish([...(await list('content')),...(await list('lab'))])
 export default async function handler(req,ctx={}){
  const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
  const reply=(v,status=200)=>Response.json(v,{status,headers})
@@ -72,6 +73,10 @@ export default async function handler(req,ctx={}){
     delete data.code
    }
    check(p.consent===true,'الموافقة مطلوبة')
+   if(a==='booking'&&data.doctor){
+    const approved=await publicContent()
+    check(approved.some(x=>x.type==='doctor'&&x.title===data.doctor&&x.category===data.exam)&&data.department===pages.clinics,'يرجى اختيار طبيب متاح من العيادة المحددة')
+   }
    if(a==='careers')check((await publicContent()).some(x=>x.type==='job'&&x.title===data.job),'الوظيفة غير متاحة')
    const ref=token(8).toUpperCase(),code=token(10)
    const {file,cv,...fields}=data
@@ -97,11 +102,27 @@ export default async function handler(req,ctx={}){
   if(a==='save'&&['content','lab'].includes(b)){
    check(Object.hasOwn(types,p.type)&&(p.type==='lab')===(b==='lab'))
    const row={type:p.type,title:clean(p.title),approved:p.approved===true}
-   for(const k of ['category','text','summary','image','link','author','date','price','requirements','schedule','target']){
+   for(const k of ['category','text','summary','image','link','author','date','price','requirements','schedule','target','preparation','duration','aftercare','clinicId']){
     if(p[k])row[k]=clean(p[k],k==='text'?20000:500)
    }
    for(const k of ['image','link'])if(row[k])check(/^https:\/\//.test(row[k]),'الرابط يجب أن يبدأ بـ https://')
-   if(row.type==='lab')check(labs.includes(row.category))
+   if(row.type==='lab'){
+    check(labs.includes(row.category))
+    row.priceApproved=p.priceApproved===true
+    row.requirementsApproved=p.requirementsApproved===true
+   }
+   if(row.type==='protocol'){
+    check(Object.hasOwn(pages,row.target)&&/^(radiology|departments)\//.test(row.target),'اختر فحصاً من القائمة')
+    check(row.preparation||row.duration||row.aftercare,'أضف تعليمة أو مدة معتمدة')
+    const existing=(await list('content')).find(x=>x.type==='protocol'&&x.target===row.target&&x.id!==id)
+    check(!existing,'توجد تعليمات لهذا الفحص. عدّل السجل الحالي.')
+   }
+   if(row.type==='doctor'){
+    const clinic=row.clinicId&&await get('content',row.clinicId)
+    check(clinic?.type==='clinic'&&(!row.approved||clinic.approved),'اربط الطبيب بعيادة معتمدة قبل النشر')
+    row.category=clinic.title
+   }
+   if(row.type==='clinic'&&row.approved)check(row.text||row.summary,'أدخل تعريف العيادة قبل النشر')
    if(row.type==='hours')check(days.includes(row.title),'اكتب اسم اليوم في العنوان')
    if(row.type==='map')check(/^-?\d{1,2}(\.\d+)?, ?-?\d{1,3}(\.\d+)?$/.test(row.target||'')&&row.target.split(',').every((v,i)=>Math.abs(Number(v))<=(i?180:90)),'أدخل إحداثيات معتمدة في حقل المسار')
    await put(b,id?clean(id):token(),row)
