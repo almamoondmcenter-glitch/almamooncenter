@@ -1,5 +1,10 @@
 const find = s=>document.querySelector(s)
 const all = s=>[...document.querySelectorAll(s)]
+const currentPage=document.body.dataset.page
+for(const anchor of all('nav a')){
+ const url=anchor.getAttribute('href')
+ if(url==='/'+currentPage||url===(currentPage.replaceAll('/','-')||'index')+'.html')anchor.setAttribute('aria-current','page')
+}
 find('#toggle')?.addEventListener('click',e=>{
  e.currentTarget.setAttribute('aria-expanded',find('nav').classList.toggle('open'))
 })
@@ -13,9 +18,10 @@ document.addEventListener('keydown',e=>{
 })
 find('#search')?.addEventListener('click',()=>find('header + dialog').showModal())
 find('#matches')?.parentElement.querySelector('input')?.addEventListener('input',e=>{
- const q=e.target.value.trim().toLowerCase()
+ const normalized=s=>s.normalize('NFKD').replace(/[\u064b-\u065f\s.ـ]/g,'').toLowerCase()
+ const q=normalized(e.target.value)
  const results=all('#matches a')
- results.forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q))
+ results.forEach(a=>a.hidden=!normalized(a.textContent).includes(q))
  if(!find('#search-empty'))find('#matches').insertAdjacentHTML('beforeend','<p id="search-empty" role="status">لم نجد نتائج مطابقة.</p>')
  find('#search-empty').hidden=results.some(a=>!a.hidden)
 })
@@ -33,6 +39,7 @@ if(find('.hero')){
   clearInterval(timer)
   timer=on?setInterval(()=>show(index+1),7000):null
   buttons.at(-1).textContent=on?'Ⅱ':'▶'
+  buttons.at(-1).setAttribute('aria-label',on?'إيقاف العرض التلقائي':'تشغيل العرض التلقائي')
  }
  buttons.forEach((b,i)=>b.onclick=()=>{
   if(b===buttons.at(-1)) return play(!timer)

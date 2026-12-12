@@ -280,3 +280,20 @@ test('delivery retry with mock provider does not recreate booking or reveal cred
 })
 import {previewCheck} from './checks-preview.js'
 for(const page of ['','clinics','awareness','media','videos'])test('flat preview content /'+page,()=>previewCheck(page))
+
+test('Local typography and homepage assets',()=>{
+ const css=readFileSync('identity.css','utf8'),home=readFileSync('index.html','utf8')
+ for(const font of ['noto-bold.woff','noto-regular.woff']){
+  assert.ok(css.includes(font))
+  assert.equal(readFileSync(font).toString('ascii',0,4),'wOFF')
+ }
+ for(const asset of ['identity.css','welcome.webp','brand.webp','preview.js']){
+  assert.ok(home.includes(asset)&&existsSync(asset))
+ }
+})
+test('Decorative icons have distinct paths and accessible surrounding labels',async()=>{
+ const {glyph}=await import('./symbols.js')
+ const icons=['clock','phone','pin','search','headset'].map(id=>glyph(id))
+ assert.equal(new Set(icons).size,5)
+ for(const icon of icons)assert.match(icon,/aria-hidden="true".*<path d="M/)
+})

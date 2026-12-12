@@ -1,3 +1,5 @@
+import {readerGuide,serviceForm} from './visitor.js'
+import {glyph} from './symbols.js'
 import {locationBlock} from './center.js'
 import {cover} from './gallery.js'
 import {labGuide,extra,situations} from './guide.js'
@@ -5,7 +7,7 @@ import {illustration} from './illustration.js'
 import {pages,departments,scans,labs,groups,labPaths} from './routes.js'
 import {info,forms,days} from './catalog.js'
 const key=k=>k.split('/').at(-1)
-const book=k=>`<button class="btn" data-book="${k}">احجز موعداً</button>`
+const book=k=>`<button class="btn" data-book="${k}">${glyph("booking",17)} احجز موعداً</button>`
 const icon=(i)=>`<svg viewBox="0 0 40 40" width="44" height="44" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="${[
 'M8 32A17 17 0 1 1 32 32H27L24 24A9 9 0 1 0 16 24L13 32Z M10 36H30 M16 28H24',
 'M12 4H28M15 4V16L5 32Q4 36 9 36H31Q36 36 35 32L25 16V4M12 23H28M18 30H20',
@@ -25,7 +27,7 @@ const guide=()=>'<label class="lookup">ابحث في الدليل<input id="find
 function cards(keys){
  return '<div class="grid index-grid">'+keys.map((k,i)=>{
   const lab=labPaths.indexOf(k),scan=scanKeys.includes(k)
-  const graphic=scan?icon(0):icon(lab>=0?1:k==='clinics'?5:Object.keys(departments).indexOf(k))
+  const graphic=scan?glyph('radiology',32):lab>=0?glyph('laboratory',32):k==='clinics'?glyph('clinics',32):icon(Object.keys(departments).indexOf(k))
   return `<section class="panel service" data-find>${scan?cover(k):''}<div class="badge-art">${graphic}<span>${String(i+1).padStart(2,'0')}</span></div><h2><a href="/${k}">${pages[k]}</a></h2><p>${lab>=0?labGuide[lab][0]:info[key(k)][0]}</p><div class="actions"><a href="/${k}">التفاصيل ←</a>${book(k)}</div></section>`
  }).join('')+'</div>'
 }
@@ -58,9 +60,9 @@ function detail(k){
  ${sourceLink(src)}${related(next)}<p><a href="/${k.split('/')[0]}">عودة إلى الدليل ←</a></p>`
 }
 export function medical(k){
- if(k==='departments'||k==='services')return lead(3,'دليل المراجع','اختر القسم للتعرّف على الفحوصات أو ابدأ طلب موعد.')+guide()+cards([...Object.keys(departments),'clinics'])+(k==='services'?'<h2>دليل الأشعة</h2>'+cards(scanKeys)+'<h2>دليل المختبر</h2>'+cards(labPaths):'')
+ if(k==='departments'||k==='services')return lead(3,'دليل المراجع','اكتب اسم الفحص أو اختصاره لتصل إلى تفاصيله، أو اختر القسم إذا كنت تعرف الخدمة التي تحتاجها.')+guide()+cards([...Object.keys(departments),'clinics'])+(k==='services'?'<h2>دليل الأشعة</h2>'+cards(scanKeys)+'<h2>دليل المختبر</h2>'+cards(labPaths):'')
  if(k==='radiology')return lead(0,'دليل التصوير الطبي',info.radiology[0])+guide()+cards(scanKeys)
- if(k==='laboratory')return lead(1,'مختبرات طبية حديثة ودقة في النتائج',info.laboratory[0])+guide()+cards(labPaths)+'<div id="tests"></div>'+call
+ if(k==='laboratory')return lead(1,'تحاليل المختبر','اختر فئة التحليل للاطلاع على استخداماته. تظهر التكلفة ومتطلبات العينة عندما يعتمدها المختبر.')+guide()+cards(labPaths)+'<div id="tests"></div>'+call
  if(k==='clinics')return '<div class="doctor-intro"><strong>دليل الأطباء</strong><p>المركز مفتوح على مدار 24 ساعة يومياً. تختلف مواعيد العيادات بحسب الطبيب. اختر التخصص أو يوم الزيارة للبحث في الجدول بتوقيت صنعاء.</p></div><div id="roster"><p role="status">جارٍ تحميل دليل الأطباء…</p></div>'+call
  if(labPaths.includes(k))return labDetail(k)
  if(k.includes('/')&&info[key(k)])return detail(k)
@@ -69,7 +71,7 @@ export function medical(k){
  if(k==='cookies')return '<p>تستخدم لوحة التحكم ملف ارتباط ضرورياً للجلسة ينتهي بعد ساعة. لا تستخدم هذه النسخة ملفات تتبع إعلانية. قد يتصل المتصفح بمزود الخطوط ومصادر الوسائط المنشورة.</p>'
  if(k==='terms')return '<p>المعلومات توعوية ولا تحل محل الاستشارة الطبية. طلب الموعد أو الزيارة يخضع لتأكيد الإدارة. استخدم بياناتك الصحيحة ولا تطلب ملفات أشخاص آخرين دون تفويض. الموقع غير مخصص للطوارئ.</p>'
  if(k==='quality-policy')return '<p>نسعى إلى دقة الفحوصات من خلال مراجعة النتائج والالتزام بإجراءات العمل المعتمدة. تشمل أولوياتنا التحقق من هوية المراجع، وسلامته، وحماية خصوصية معلوماته، وتدريب الكوادر، ومراجعة ملاحظات المستفيدين للتحسين المستمر.</p><a class="btn" href="/survey">قيّم تجربتك</a>'
- if(k in forms)return '<div id="request"></div>'+(['results','track','survey'].includes(k)?'':call)
- if(k==='awareness'||k in groups['المركز الإعلامي'])return (k==='awareness'?'<p>المحتوى للتوعية ولا يغني عن استشارة الطبيب.</p>':'<div class="actions">'+Object.keys(groups['المركز الإعلامي']).map(t=>'<a class="outline" href="/'+t+'">'+pages[t]+'</a>').join('')+'</div>')+'<div id="filters"></div>'
+ if(k in forms)return serviceForm(k)
+ if(k==='awareness'||k in groups['المركز الإعلامي'])return (k==='awareness'?readerGuide():'<div class="actions">'+Object.keys(groups['المركز الإعلامي']).map(t=>'<a class="outline" href="/'+t+'">'+pages[t]+'</a>').join('')+'</div>')+'<div id="filters"></div>'
  if(k==='admin')return '<div id="console"></div>'
 }

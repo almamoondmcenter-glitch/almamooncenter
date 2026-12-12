@@ -2,7 +2,46 @@
  notice.className='preview'
  notice.textContent='معاينة محلية • الإرسال والإدارة يتطلبان تشغيل الخادم'
  document.body.prepend(notice)
- const name = 'مركز المأمون الطبي التشخيصي'
+ // Original stroke icons. Decorative SVGs accompany accessible labels.
+const strokes={
+ pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
+ phone:'M7 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3l-5-2-2 2a16 16 0 0 1-7-7l2-2Z',
+ headset:'M3 14v-3a9 9 0 0 1 18 0v6a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2ZM21 12h-4v6h3',
+ globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20',
+ search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM16 16l6 6',
+ menu:'M3 5h18M3 12h18M8 19h13',
+ close:'M5 5l14 14M19 5 5 19',
+ left:'M21 12H3m7 7-7-7 7-7',
+ right:'M3 12h18m-7 7 7-7-7-7',
+ down:'M6 9l6 6 6-6',
+ booking:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 2v6M17 2v6M3 10h18M9 15l2 2 4-4',
+ results:'M5 2h10l5 5v15H5ZM14 2v6h6M9 17v-3m3 3v-6m3 6v-4',
+ 'home-visit':'M2 11l10-9 10 9M5 9v12h14V9M9 14h6m-3-3v6',
+ 'request-report':'M6 4H4v18h16V4h-3M9 2h6v4H9ZM12 10v8m-3-3 3 3 3-3',
+ track:'M15 11a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM13 16l6 6M7 11l2 2 3-4M15 3h6m-3 4h3',
+ complaints:'M3 4h18v13H9l-6 5ZM7 9h10M7 13h6',
+ survey:'M6 4H4v18h16V4h-3M9 2h6v4H9ZM8 13l3 3 5-6',
+ radiology:'M5 19a10 10 0 1 1 14 0M9 15a5 5 0 1 1 6 0M9 14h6l4 7H5ZM8 18h8',
+ laboratory:'M8 2h8m-6 0v8L4 20q-1 2 2 2h12q3 0 2-2l-6-10V2M8 14h8M10 18h.1',
+ clinics:'M6 3H3v6a5 5 0 0 0 10 0V3h-3M8 14v2a5 5 0 0 0 10 0v-3M21 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM6 2v2m4-2v2',
+ departments:'M4 3h6v7H3V4q0-1 1-1ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 17h7m-3.5-3.5v7',
+ awareness:'M12 6c-3-3-7-3-10-3v15c4 0 7 0 10 3 3-3 6-3 10-3V3c-3 0-7 0-10 3ZM12 6v15',
+ quality:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8 12l3 3 5-6',
+ video:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z',
+ person:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 8 0 0 1 16 0M9 16l3 4 3-4',
+ pulse:'M2 12h5l3-8 4 16 3-8h5',
+ shield:'M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3M12 14v3',
+ map:'M3 3l18 7-8 3-3 8Z',
+ news:'M3 4h14v16H5a2 2 0 0 1-2-2ZM17 8h4v10q0 2-2 2h-2M7 8h6M7 12h6M7 16h3',
+ careers:'M3 7h18v14H3ZM9 7V3h6v4M3 12q9 3 18 0M12 12v3'
+}
+const aliases={
+ '':'pulse',about:'person','vision-mission':'globe','quality-policy':'quality',contact:'pin',privacy:'shield',terms:'quality',cookies:'shield',sitemap:'departments',services:'departments','e-services':'departments',admin:'shield',videos:'video',media:'news',archive:'news',conferences:'globe',en:'globe',pathology:'laboratory',ecg:'pulse',ctg:'pulse',eeg:'pulse',emg:'pulse',abr:'headset',endoscopy:'search',pft:'clinics'
+}
+const glyph=(id,size=22)=>`<svg class="glyph" aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${strokes[aliases[id]||id]||strokes.pulse}"/></svg>`
+
+const name = 'مركز المأمون الطبي التشخيصي'
 const address = 'صنعاء - شارع تعز - جولة تعز'
 const groups = {
  'عن المركز': {about:'من نحن','vision-mission':'الرؤية والرسالة والأهداف والقيم','quality-policy':'سياسة الجودة',careers:'التوظيف'},
@@ -29,10 +68,10 @@ const pages = {'':'الرئيسية',en:'English patient guide',...Object.assign
  ...Object.fromEntries(Object.entries(scans).map(([k,v])=>['radiology/'+k,v]))}
 const admin = ['الصفحات','الشرائح والصور','الأقسام','الأشعة','المختبرات والتحاليل','العيادات','الأطباء','الحجوزات','الزيارات المنزلية','طلبات التقارير','النتائج الطبية','الشكاوى','الاستبيانات','الوظائف والطلبات','المقالات','الأخبار','الفيديوهات','المؤتمرات','الدوام','التواصل','المستخدمون والصلاحيات','الإعدادات ومحركات البحث','سجل العمليات','النسخ الاحتياطي']
 const slides = [
- ['تشخيص سليم...','لعلاج آمن','نضع بين أيديكم أحدث تقنيات التشخيص الطبي.'],
- ['مختبرات طبية','حديثة','تحاليل مخبرية بإشراف كوادر مختبرية مؤهلة.'],
- ['رعاية طبية','متكاملة','خدمات تشخيصية وعيادات طبية في مكان واحد.'],
- ['صحتكم','أولويتنا','فريق طبي متخصص وتقنيات حديثة لخدمتكم.']
+ ['تشخيص سليم...','لعلاج آمن','الأشعة والمختبرات والعيادات الطبية في مكان واحد، في قلب صنعاء بجولة تعز.'],
+ ['دليل التحاليل','بين يديك','ابحث عن التحليل المطلوب، وتحقّق من متطلبات العينة قبل زيارة المختبر.'],
+ ['تعرّف على فحصك','قبل الزيارة','من الرنين المغناطيسي إلى الموجات فوق الصوتية، تعرّف على خطوات الفحص الذي طلبه طبيبك.'],
+ ['نستقبلكم يومياً','على مدار الساعة','راجع مواعيد استقبال الأطباء قبل زيارتك. ستجدنا في شارع تعز بجولة تعز.']
 ]
 
 const mapUrl='https://maps.app.goo.gl/mFovQYPfHnAHF5nY9'
@@ -97,6 +136,7 @@ const permissions={
 const states=['قيد المراجعة','مؤكد','مكتمل','مرفوض','ملغى']
 
 
+
 const summaries={
  '':'خدمات الأشعة والمختبرات والعيادات الطبية في صنعاء. اختر الفحص واطلب موعداً أو استلم تقريرك من مركز المأمون.',
  booking:'اختر القسم والفحص والموعد المناسب بتوقيت صنعاء. يصلك رقم متابعة إلى حين تأكيد الإدارة.',
@@ -114,7 +154,7 @@ const summaries={
 }
 function services(){
  const links=Object.keys(groups['الخدمات الإلكترونية']).filter(k=>k!=='e-services')
- return '<p>اختر الخدمة التي تحتاجها. استخدم رمز المتابعة للاستعلام عن طلبك، ورمز تسليم النتيجة لتحميل التقرير.</p><div class="grid">'+links.map((k,i)=>`<article class="panel"><strong>0${i+1}</strong><h2>${pages[k]}</h2><p>${summaries[k]}</p><div class="actions"><a class="btn" href="/${k}">فتح الخدمة ←</a></div></article>`).join('')+'</div>'
+ return '<p>اختر الخدمة التي تحتاجها. استخدم رمز المتابعة للاستعلام عن طلبك، ورمز تسليم النتيجة لتحميل التقرير.</p><div class="grid">'+links.map((k,i)=>`<article class="panel digital"><span class="tilemark">${glyph(k,29)}</span><h2>${pages[k]}</h2><p>${summaries[k]}</p><div class="actions"><a class="btn" href="/${k}">${k==='results'?'استلم النتيجة':k==='track'?'تابع طلبك':k==='survey'?'قيّم تجربتك':'ابدأ الطلب'} ${glyph('left',17)}</a></div></article>`).join('')+'</div>'
 }
 function english(){
  return `<div class="english" dir="ltr" lang="en"><div class="lead"><div><strong>Al Maamoon Medical Diagnostic Center</strong><p>Diagnostic imaging, laboratory testing and medical clinics in Sana’a, Yemen.</p></div><img src="/photo0.webp" alt="Illustration of a medical scanner"></div>
@@ -1105,6 +1145,7 @@ const noticesForVisitors=[
 
 
 
+
 const preview=document.body.hasAttribute('data-preview')
 const page=document.body.dataset.page
 let records=[]
@@ -1113,7 +1154,7 @@ const names=t=>of(t).map(r=>r.title)
 const date=()=>new Date(Date.now()+10800000).toISOString().slice(0,10)
 const image=r=>r.image?'<img loading="lazy" alt="'+esc(r.title)+'" src="'+esc(preview?r.image.replace(/^\//,''):r.image)+'">':''
 const mediaPath=r=>r.link==='/intro.mp4'&&preview?'intro.mp4':esc(r.link)
-const card=r=>`<article class="panel">${image(r)}${r.type==='video'&&/\.(mp4|webm)(\?|$)/i.test(r.link||'')?'<video controls playsinline preload="none" aria-label="'+esc(r.title)+'" src="'+mediaPath(r)+'"></video>':''}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
+const card=r=>`<article class="panel">${image(r)||(r.type==='news'?glyph('news',31):'')}${r.type==='video'&&/\.(mp4|webm)(\?|$)/i.test(r.link||'')?'<video controls playsinline preload="none" aria-label="'+esc(r.title)+'" src="'+mediaPath(r)+'"></video>':''}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
  ${r.price?'<p>التكلفة '+esc(r.price)+'</p>':''}${r.requirements?'<p>المتطلبات '+esc(r.requirements)+'</p>':''}
  ${r.link?'<a rel="noopener noreferrer" href="'+mediaPath(r)+'">'+(r.type==='article'?'المصدر الطبي':'فتح الرابط')+' ↗</a>':''}
  ${['doctor','clinic','lab','department','scan'].includes(r.type)?'<button class="btn" data-item="'+esc(r.id)+'">حجز موعد</button>':''}
@@ -1128,15 +1169,17 @@ function makeForm(root,k,selected='',item){
   if(n==='doctor'&&!lists.doctor.length)return ''
   const choices=lists[n]||(/^r\d$/.test(n)?['1','2','3','4','5']:null)
   const current=preset[n]||''
+  const caption=n==='ref'?(k==='track'?'الرقم المرجعي':'رقم الملف أو الطلب'):n==='code'?(k==='track'?'رمز المتابعة':'رمز تسليم النتيجة'):n==='exam'?'الفحص أو التخصص':labels[n]
   const type=({date:'date',time:'time',phone:'tel',cv:'file',file:'file',code:'password'})[n]||'text'
   if(/^r\d$/.test(n))return '<fieldset><legend>'+labels[n]+'</legend><div class="rating">'+[1,2,3,4,5].map(v=>'<label><input type="radio" required name="'+n+'" value="'+v+'"><span>'+v+'</span></label>').join('')+'</div></fieldset>'
-  return `<label>${labels[n]}${opt?' (اختياري)':''}${choices?`<select name="${n}" ${req}><option value="">اختر</option>${options(choices,current)}</select>`:['notes','message'].includes(n)?`<textarea name="${n}" maxlength="2000" ${req}></textarea>`:`<input name="${n}" type="${type}" ${req} maxlength="200" ${type==='file'?'accept="application/pdf"':type==='date'?'min="'+date()+'"':'value="'+esc(current)+'"'}>`}</label>`
+  return `<label>${caption}${opt?' (اختياري)':''}${choices?`<select name="${n}" ${req}><option value="">اختر</option>${options(choices,current)}</select>`:['notes','message'].includes(n)?`<textarea name="${n}" maxlength="2000" ${req}></textarea>`:`<input name="${n}" type="${type}" ${req} maxlength="200" ${type==='file'?'accept="application/pdf"':type==='date'?'min="'+date()+'"':'value="'+esc(current)+'"'}>`}</label>`
  }
  const bookingFields=k==='booking'?'<fieldset class="appointment"><legend>١ • الخدمة والموعد</legend><div class="fields">'+['department','exam','doctor?','kind','date','time'].map(field).join('')+'</div><div class="choices"></div></fieldset><fieldset class="appointment"><legend>٢ • معلومات التواصل</legend><div class="fields">'+['full','phone','notes?'].map(field).join('')+'</div></fieldset>':''
  const lookup=['track','results'].includes(k)
- root.innerHTML=`<form autocomplete="off"><strong>${pages[k]}</strong><p>${summaries[k]||''}</p><p>${lookup?'أدخل الرقم والرمز الخاصين بالخدمة.':k==='request-report'?'استخدم رقم الملف ورمز النتيجة الذي سلّمه لك المركز.':k==='survey'?'قيّم كل بند من 1 (ضعيف) إلى 5 (ممتاز).':['booking','home-visit'].includes(k)?'يخضع الطلب لمراجعة الإدارة والتأكد من توفر الخدمة.':''}</p>${bookingFields||'<div class="fields">'+forms[k].split(' ').map(field).join('')+'</div>'}<input name="website" hidden tabindex="-1" autocomplete="off">
+ const intro=({track:'أدخل بيانات المتابعة التي ظهرت بعد إرسال الطلب.',results:'رقم الملف ورمز تسليم النتيجة مطلوبان لتنزيل التقرير.',booking:'أرسل طلبك بالتوقيت المحلي لصنعاء. نؤكد الموعد بعد مراجعة الطلب.',survey:'قيّم تجربتك من 1 إلى 5. لا نطلب اسمك في هذا الاستبيان.'})[k]||summaries[k]||''
+ root.innerHTML=`<form autocomplete="off"><strong>${glyph(k,24)} ${pages[k]}</strong><p>${intro}</p>${bookingFields||'<div class="fields">'+forms[k].split(' ').map(field).join('')+'</div>'}<input name="website" hidden tabindex="-1" autocomplete="off">
  ${lookup?'':'<label><input type="checkbox" required name="consent"> أوافق على <a href="/privacy" target="_blank">سياسة الخصوصية</a></label>'}
- <button class="btn">${k==='results'?'تحميل التقرير':lookup?'متابعة':'إرسال'}</button><output role="status"></output></form>`
+ <button class="btn">${({booking:'إرسال طلب الموعد',results:'تحميل التقرير',track:'عرض حالة الطلب','home-visit':'طلب زيارة منزلية','request-report':'طلب نسخة التقرير',survey:'إرسال التقييم',careers:'إرسال طلب التوظيف',complaints:'إرسال الرسالة'})[k]}</button><output role="status"></output></form>`
  if(k==='home-visit'&&!preview&&navigator.geolocation){
   const locate=document.createElement('button')
   locate.type='button';locate.textContent='استخدام موقعي الحالي'
@@ -1207,12 +1250,12 @@ function makeForm(root,k,selected='',item){
   e.preventDefault()
   if(submit.disabled)return
   submit.disabled=true
-  out.textContent='جارٍ التحقق…'
+  out.textContent=lookup?'جارٍ التحقق…':'جارٍ إرسال الطلب…'
   try{
    const r=await api(k,await values(form))
    if(r.file){pdf(r.file);form.reset();out.textContent='بدأ تنزيل التقرير. احفظه في مكان خاص.'}
    else if(r.status)out.textContent='حالة الطلب — '+r.status
-   else root.innerHTML='<div class="receipt" role="status"><strong>تم الاستلام</strong><h3>'+esc(pages[k])+'</h3><p>رقم المتابعة <bdi>'+esc(r.ref)+'</bdi><br>رمز المتابعة <bdi>'+esc(r.code)+'</bdi></p><p>احتفظ بهما بأمان. '+(['booking','home-visit'].includes(k)?'الطلب بانتظار التأكيد.':'')+'</p><a class="btn" href="/track">متابعة الطلب</a></div>'
+   else root.innerHTML='<div class="receipt" role="status"><strong>'+glyph('quality',24)+' '+(k==='survey'?'شكراً لتقييمك':'استلمنا طلبك')+'</strong><h3>'+esc(pages[k])+'</h3><p>رقم المتابعة <bdi>'+esc(r.ref)+'</bdi><br>رمز المتابعة <bdi>'+esc(r.code)+'</bdi></p><p>احتفظ بهما بأمان. '+(['booking','home-visit'].includes(k)?'الطلب بانتظار التأكيد.':'')+'</p><a class="btn" href="/track">متابعة الطلب</a></div>'
   }catch(err){out.textContent=err.message}
   finally{if(form.isConnected)submit.disabled=false}
  }
@@ -1237,7 +1280,7 @@ function display(){
    $('#matches-count').textContent=visible.length?'عدد الأطباء المعروضين '+visible.length+' من '+doctors.length:'لا توجد نتائج مطابقة. عدّل البحث أو تواصل مع خدمة العملاء.'
    $('#team').innerHTML=visible.map(d=>{
     const initials=d.title.replace(/^د\.\s*/,'').split(/\s+/).slice(0,2).map(x=>x[0]).join(' ')
-    return '<article class="profile" id="profile-'+esc(d.id)+'"><div class="profile-header">'+(image(d)||'<div class="monogram" aria-hidden="true">'+esc(initials)+'</div>')+'<div><small>'+esc(d.category)+'</small><h2>'+esc(d.title)+'</h2></div></div><p>'+esc(d.summary||d.category)+'</p>'+(d.text?'<p>'+esc(d.text)+'</p>':'')+'<div class="timing"><b>مواعيد الاستقبال</b><p>'+esc(d.schedule||'للاستعلام تواصل مع المركز')+'</p>'+(!d.weekdays?.length?'<small>يرجى تأكيد أيام الاستقبال هاتفياً.</small>':'')+'</div><button class="btn" data-item="'+esc(d.id)+'">احجز مع الطبيب ←</button></article>'
+    return '<article class="profile" id="profile-'+esc(d.id)+'"><div class="profile-header">'+(image(d)||'<div class="monogram" aria-hidden="true">'+esc(initials)+'</div>')+'<div><small>'+esc(d.category)+'</small><h2>'+esc(d.title)+'</h2></div></div><p>'+esc(d.summary||d.category)+'</p>'+(d.text?'<p>'+esc(d.text)+'</p>':'')+'<div class="timing"><b>'+glyph('clock',16)+' مواعيد الاستقبال</b><p>'+esc(d.schedule||'للاستعلام تواصل مع المركز')+'</p>'+(!d.weekdays?.length?'<small>يرجى تأكيد أيام الاستقبال هاتفياً.</small>':'')+'</div><button class="btn" data-item="'+esc(d.id)+'">'+glyph('booking',17)+' احجز موعداً</button></article>'
    }).join('')
   }
   $('#specialty').onchange=$('#weekday').onchange=$('#doctor-query').oninput=renderRoster
@@ -1308,7 +1351,7 @@ function display(){
  for(const el of [$('#social'),$('#top-social')])if(el)for(const x of of('social'))if(x.link)el.insertAdjacentHTML('beforeend','<a rel="noopener" href="'+esc(x.link)+'">'+esc(x.title)+'</a>')
  if(page===''&&$('#home-news')){
   const news=[...of('article'),...of('news')].sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).slice(0,3)
-  if(news.length)$('#home-news').innerHTML='<h2>أحدث المقالات والأخبار</h2><div class="grid">'+news.map(x=>'<a class="panel" href="'+(preview?'':'/')+(x.type==='article'?'awareness':'media')+(preview?'.html':'')+'#post-'+esc(x.id)+'">'+image(x)+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.summary)+'</p></a>').join('')+'</div>'
+  if(news.length)$('#home-news').innerHTML='<div class="eyebrow">المركز الإعلامي</div><h2>جديد المأمون</h2><div class="grid">'+news.map(x=>'<a class="panel" href="'+(preview?'':'/')+(x.type==='article'?'awareness':'media')+(preview?'.html':'')+'#post-'+esc(x.id)+'">'+(image(x)||glyph('news',30))+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.summary)+'</p></a>').join('')+'</div>'
  }
  if(preview)return
  for(const x of records){
