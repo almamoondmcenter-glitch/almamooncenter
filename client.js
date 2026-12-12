@@ -1,4 +1,5 @@
 import {locationBlock,scheduleProblem,normalizeName} from './center.js'
+import {glyph} from './symbols.js'
 import {summaries} from './experience.js'
 import {selection,labPath} from './directory.js'
 import {pages,labs,departments,scans,groups} from './routes.js'
@@ -12,7 +13,7 @@ const names=t=>of(t).map(r=>r.title)
 const date=()=>new Date(Date.now()+10800000).toISOString().slice(0,10)
 const image=r=>r.image?'<img loading="lazy" alt="'+esc(r.title)+'" src="'+esc(preview?r.image.replace(/^\//,''):r.image)+'">':''
 const mediaPath=r=>r.link==='/intro.mp4'&&preview?'intro.mp4':esc(r.link)
-const card=r=>`<article class="panel">${image(r)}${r.type==='video'&&/\.(mp4|webm)(\?|$)/i.test(r.link||'')?'<video controls playsinline preload="none" aria-label="'+esc(r.title)+'" src="'+mediaPath(r)+'"></video>':''}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
+const card=r=>`<article class="panel">${image(r)||(r.type==='news'?glyph('news',31):'')}${r.type==='video'&&/\.(mp4|webm)(\?|$)/i.test(r.link||'')?'<video controls playsinline preload="none" aria-label="'+esc(r.title)+'" src="'+mediaPath(r)+'"></video>':''}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
  ${r.price?'<p>التكلفة '+esc(r.price)+'</p>':''}${r.requirements?'<p>المتطلبات '+esc(r.requirements)+'</p>':''}
  ${r.link?'<a rel="noopener noreferrer" href="'+mediaPath(r)+'">'+(r.type==='article'?'المصدر الطبي':'فتح الرابط')+' ↗</a>':''}
  ${['doctor','clinic','lab','department','scan'].includes(r.type)?'<button class="btn" data-item="'+esc(r.id)+'">حجز موعد</button>':''}
@@ -27,15 +28,17 @@ function makeForm(root,k,selected='',item){
   if(n==='doctor'&&!lists.doctor.length)return ''
   const choices=lists[n]||(/^r\d$/.test(n)?['1','2','3','4','5']:null)
   const current=preset[n]||''
+  const caption=n==='ref'?(k==='track'?'الرقم المرجعي':'رقم الملف أو الطلب'):n==='code'?(k==='track'?'رمز المتابعة':'رمز تسليم النتيجة'):n==='exam'?'الفحص أو التخصص':labels[n]
   const type=({date:'date',time:'time',phone:'tel',cv:'file',file:'file',code:'password'})[n]||'text'
   if(/^r\d$/.test(n))return '<fieldset><legend>'+labels[n]+'</legend><div class="rating">'+[1,2,3,4,5].map(v=>'<label><input type="radio" required name="'+n+'" value="'+v+'"><span>'+v+'</span></label>').join('')+'</div></fieldset>'
-  return `<label>${labels[n]}${opt?' (اختياري)':''}${choices?`<select name="${n}" ${req}><option value="">اختر</option>${options(choices,current)}</select>`:['notes','message'].includes(n)?`<textarea name="${n}" maxlength="2000" ${req}></textarea>`:`<input name="${n}" type="${type}" ${req} maxlength="200" ${type==='file'?'accept="application/pdf"':type==='date'?'min="'+date()+'"':'value="'+esc(current)+'"'}>`}</label>`
+  return `<label>${caption}${opt?' (اختياري)':''}${choices?`<select name="${n}" ${req}><option value="">اختر</option>${options(choices,current)}</select>`:['notes','message'].includes(n)?`<textarea name="${n}" maxlength="2000" ${req}></textarea>`:`<input name="${n}" type="${type}" ${req} maxlength="200" ${type==='file'?'accept="application/pdf"':type==='date'?'min="'+date()+'"':'value="'+esc(current)+'"'}>`}</label>`
  }
  const bookingFields=k==='booking'?'<fieldset class="appointment"><legend>١ • الخدمة والموعد</legend><div class="fields">'+['department','exam','doctor?','kind','date','time'].map(field).join('')+'</div><div class="choices"></div></fieldset><fieldset class="appointment"><legend>٢ • معلومات التواصل</legend><div class="fields">'+['full','phone','notes?'].map(field).join('')+'</div></fieldset>':''
  const lookup=['track','results'].includes(k)
- root.innerHTML=`<form autocomplete="off"><strong>${pages[k]}</strong><p>${summaries[k]||''}</p><p>${lookup?'أدخل الرقم والرمز الخاصين بالخدمة.':k==='request-report'?'استخدم رقم الملف ورمز النتيجة الذي سلّمه لك المركز.':k==='survey'?'قيّم كل بند من 1 (ضعيف) إلى 5 (ممتاز).':['booking','home-visit'].includes(k)?'يخضع الطلب لمراجعة الإدارة والتأكد من توفر الخدمة.':''}</p>${bookingFields||'<div class="fields">'+forms[k].split(' ').map(field).join('')+'</div>'}<input name="website" hidden tabindex="-1" autocomplete="off">
+ const intro=({track:'أدخل بيانات المتابعة التي ظهرت بعد إرسال الطلب.',results:'رقم الملف ورمز تسليم النتيجة مطلوبان لتنزيل التقرير.',booking:'أرسل طلبك بالتوقيت المحلي لصنعاء. نؤكد الموعد بعد مراجعة الطلب.',survey:'قيّم تجربتك من 1 إلى 5. لا نطلب اسمك في هذا الاستبيان.'})[k]||summaries[k]||''
+ root.innerHTML=`<form autocomplete="off"><strong>${glyph(k,24)} ${pages[k]}</strong><p>${intro}</p>${bookingFields||'<div class="fields">'+forms[k].split(' ').map(field).join('')+'</div>'}<input name="website" hidden tabindex="-1" autocomplete="off">
  ${lookup?'':'<label><input type="checkbox" required name="consent"> أوافق على <a href="/privacy" target="_blank">سياسة الخصوصية</a></label>'}
- <button class="btn">${k==='results'?'تحميل التقرير':lookup?'متابعة':'إرسال'}</button><output role="status"></output></form>`
+ <button class="btn">${({booking:'إرسال طلب الموعد',results:'تحميل التقرير',track:'عرض حالة الطلب','home-visit':'طلب زيارة منزلية','request-report':'طلب نسخة التقرير',survey:'إرسال التقييم',careers:'إرسال طلب التوظيف',complaints:'إرسال الرسالة'})[k]}</button><output role="status"></output></form>`
  if(k==='home-visit'&&!preview&&navigator.geolocation){
   const locate=document.createElement('button')
   locate.type='button';locate.textContent='استخدام موقعي الحالي'
@@ -106,12 +109,12 @@ function makeForm(root,k,selected='',item){
   e.preventDefault()
   if(submit.disabled)return
   submit.disabled=true
-  out.textContent='جارٍ التحقق…'
+  out.textContent=lookup?'جارٍ التحقق…':'جارٍ إرسال الطلب…'
   try{
    const r=await api(k,await values(form))
    if(r.file){pdf(r.file);form.reset();out.textContent='بدأ تنزيل التقرير. احفظه في مكان خاص.'}
    else if(r.status)out.textContent='حالة الطلب — '+r.status
-   else root.innerHTML='<div class="receipt" role="status"><strong>تم الاستلام</strong><h3>'+esc(pages[k])+'</h3><p>رقم المتابعة <bdi>'+esc(r.ref)+'</bdi><br>رمز المتابعة <bdi>'+esc(r.code)+'</bdi></p><p>احتفظ بهما بأمان. '+(['booking','home-visit'].includes(k)?'الطلب بانتظار التأكيد.':'')+'</p><a class="btn" href="/track">متابعة الطلب</a></div>'
+   else root.innerHTML='<div class="receipt" role="status"><strong>'+glyph('quality',24)+' '+(k==='survey'?'شكراً لتقييمك':'استلمنا طلبك')+'</strong><h3>'+esc(pages[k])+'</h3><p>رقم المتابعة <bdi>'+esc(r.ref)+'</bdi><br>رمز المتابعة <bdi>'+esc(r.code)+'</bdi></p><p>احتفظ بهما بأمان. '+(['booking','home-visit'].includes(k)?'الطلب بانتظار التأكيد.':'')+'</p><a class="btn" href="/track">متابعة الطلب</a></div>'
   }catch(err){out.textContent=err.message}
   finally{if(form.isConnected)submit.disabled=false}
  }
@@ -136,7 +139,7 @@ function display(){
    $('#matches-count').textContent=visible.length?'عدد الأطباء المعروضين '+visible.length+' من '+doctors.length:'لا توجد نتائج مطابقة. عدّل البحث أو تواصل مع خدمة العملاء.'
    $('#team').innerHTML=visible.map(d=>{
     const initials=d.title.replace(/^د\.\s*/,'').split(/\s+/).slice(0,2).map(x=>x[0]).join(' ')
-    return '<article class="profile" id="profile-'+esc(d.id)+'"><div class="profile-header">'+(image(d)||'<div class="monogram" aria-hidden="true">'+esc(initials)+'</div>')+'<div><small>'+esc(d.category)+'</small><h2>'+esc(d.title)+'</h2></div></div><p>'+esc(d.summary||d.category)+'</p>'+(d.text?'<p>'+esc(d.text)+'</p>':'')+'<div class="timing"><b>مواعيد الاستقبال</b><p>'+esc(d.schedule||'للاستعلام تواصل مع المركز')+'</p>'+(!d.weekdays?.length?'<small>يرجى تأكيد أيام الاستقبال هاتفياً.</small>':'')+'</div><button class="btn" data-item="'+esc(d.id)+'">احجز مع الطبيب ←</button></article>'
+    return '<article class="profile" id="profile-'+esc(d.id)+'"><div class="profile-header">'+(image(d)||'<div class="monogram" aria-hidden="true">'+esc(initials)+'</div>')+'<div><small>'+esc(d.category)+'</small><h2>'+esc(d.title)+'</h2></div></div><p>'+esc(d.summary||d.category)+'</p>'+(d.text?'<p>'+esc(d.text)+'</p>':'')+'<div class="timing"><b>'+glyph('clock',16)+' مواعيد الاستقبال</b><p>'+esc(d.schedule||'للاستعلام تواصل مع المركز')+'</p>'+(!d.weekdays?.length?'<small>يرجى تأكيد أيام الاستقبال هاتفياً.</small>':'')+'</div><button class="btn" data-item="'+esc(d.id)+'">'+glyph('booking',17)+' احجز موعداً</button></article>'
    }).join('')
   }
   $('#specialty').onchange=$('#weekday').onchange=$('#doctor-query').oninput=renderRoster
@@ -207,7 +210,7 @@ function display(){
  for(const el of [$('#social'),$('#top-social')])if(el)for(const x of of('social'))if(x.link)el.insertAdjacentHTML('beforeend','<a rel="noopener" href="'+esc(x.link)+'">'+esc(x.title)+'</a>')
  if(page===''&&$('#home-news')){
   const news=[...of('article'),...of('news')].sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).slice(0,3)
-  if(news.length)$('#home-news').innerHTML='<h2>أحدث المقالات والأخبار</h2><div class="grid">'+news.map(x=>'<a class="panel" href="'+(preview?'':'/')+(x.type==='article'?'awareness':'media')+(preview?'.html':'')+'#post-'+esc(x.id)+'">'+image(x)+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.summary)+'</p></a>').join('')+'</div>'
+  if(news.length)$('#home-news').innerHTML='<div class="eyebrow">المركز الإعلامي</div><h2>جديد المأمون</h2><div class="grid">'+news.map(x=>'<a class="panel" href="'+(preview?'':'/')+(x.type==='article'?'awareness':'media')+(preview?'.html':'')+'#post-'+esc(x.id)+'">'+(image(x)||glyph('news',30))+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.summary)+'</p></a>').join('')+'</div>'
  }
  if(preview)return
  for(const x of records){

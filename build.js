@@ -10,12 +10,12 @@ const snapshot=process.argv.includes('--snapshot')
 const dest=snapshot?'':'dist/'
 const base=process.env.SITE_URL||process.env.URL
 const url=base?new URL(base).origin:''
-const modules=['routes.js','center.js','catalog.js','experience.js','directory.js','shared.js','client.js']
+const modules=['symbols.js','routes.js','center.js','catalog.js','experience.js','directory.js','shared.js','client.js']
 if(!snapshot){
  rmSync('dist',{force:true,recursive:true})
  mkdirSync('dist')
  mkdirSync('functions',{recursive:true})
- for(const item of ['brand.webp','intro.mp4','style.css','ui.js','dashboard.js',...modules,...assets])copy(item,dest+item)
+ for(const item of ['brand.webp','intro.mp4','style.css','identity.css','noto-bold.woff','noto-regular.woff','Noto-License.txt','welcome.webp','ui.js','dashboard.js',...modules,...assets])copy(item,dest+item)
  write('functions/api.mjs',"export {default} from '../api.js'\n")
 }else{
  const preview=[...modules.slice(0,-1),'staff.js','editorial.js','releases.js','client.js'].map(file=>read(file,'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
