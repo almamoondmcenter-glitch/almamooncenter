@@ -1,3 +1,5 @@
+import {locationBlock} from './center.js'
+import {cover} from './gallery.js'
 import {labGuide,extra,situations} from './guide.js'
 import {illustration} from './illustration.js'
 import {pages,departments,scans,labs,groups,labPaths} from './routes.js'
@@ -23,8 +25,8 @@ const guide=()=>'<label class="lookup">ابحث في الدليل<input id="find
 function cards(keys){
  return '<div class="grid index-grid">'+keys.map((k,i)=>{
   const lab=labPaths.indexOf(k),scan=scanKeys.includes(k)
-  const graphic=scan?illustration(key(k)):icon(lab>=0?1:k==='clinics'?5:Object.keys(departments).indexOf(k))
-  return `<section class="panel service" data-find><div class="badge-art">${graphic}<span>${String(i+1).padStart(2,'0')}</span></div><h2><a href="/${k}">${pages[k]}</a></h2><p>${lab>=0?labGuide[lab][0]:info[key(k)][0]}</p><div class="actions"><a href="/${k}">التفاصيل ←</a>${book(k)}</div></section>`
+  const graphic=scan?icon(0):icon(lab>=0?1:k==='clinics'?5:Object.keys(departments).indexOf(k))
+  return `<section class="panel service" data-find>${scan?cover(k):''}<div class="badge-art">${graphic}<span>${String(i+1).padStart(2,'0')}</span></div><h2><a href="/${k}">${pages[k]}</a></h2><p>${lab>=0?labGuide[lab][0]:info[key(k)][0]}</p><div class="actions"><a href="/${k}">التفاصيل ←</a>${book(k)}</div></section>`
  }).join('')+'</div>'
 }
 const related=keys=>'<h2>خدمات ذات صلة</h2><div class="actions">'+keys.map(k=>'<a class="outline" href="/'+k+'">'+pages[k]+' ←</a>').join('')+'</div>'
@@ -32,7 +34,7 @@ const faq=(q,a)=>'<details class="faq"><summary>'+q+'</summary><p>'+a+'</p></det
 const sourceLink=src=>'<p class="source">هذه المعلومات للتوعية ولا تغني عن استشارة الطبيب. <a rel="noopener" href="'+src+'">المصدر الطبي ↗</a></p>'
 const instructions=(k)=>`<section class="protocol"><h2>قبل الفحص وبعده</h2><h3>التحضير</h3><p data-rule="preparation">تواصل مع المركز لتأكيد التحضير الخاص بطلبك قبل الزيارة.</p><div data-duration hidden><h3>مدة الفحص</h3><p data-rule="duration"></p></div><h3>بعد الفحص</h3><p data-rule="aftercare">اطلب من الفريق تعليمات المتابعة الخاصة بالإجراء وموعد استلام التقرير قبل المغادرة.</p></section>`
 function side(k,graphic){
- return `<aside class="panel reserve">${graphic}<h2>${pages[k]}</h2>${book(k)}<p>يخضع الموعد لتأكيد الإدارة.</p><a href="tel:8000096">الرقم المجاني 8000096</a></aside>`
+ return `<aside class="panel reserve">${cover(k)}${graphic}<h2>${pages[k]}</h2>${book(k)}<p>يخضع الموعد لتأكيد الإدارة.</p><a href="tel:8000096">الرقم المجاني 8000096</a></aside>`
 }
 function labDetail(k){
  const i=labPaths.indexOf(k),[desc,use,q,a,ref]=labGuide[i]
@@ -59,10 +61,10 @@ export function medical(k){
  if(k==='departments'||k==='services')return lead(3,'دليل المراجع','اختر القسم للتعرّف على الفحوصات أو ابدأ طلب موعد.')+guide()+cards([...Object.keys(departments),'clinics'])+(k==='services'?'<h2>دليل الأشعة</h2>'+cards(scanKeys)+'<h2>دليل المختبر</h2>'+cards(labPaths):'')
  if(k==='radiology')return lead(0,'دليل التصوير الطبي',info.radiology[0])+guide()+cards(scanKeys)
  if(k==='laboratory')return lead(1,'مختبرات طبية حديثة ودقة في النتائج',info.laboratory[0])+guide()+cards(labPaths)+'<div id="tests"></div>'+call
- if(k==='clinics')return lead(2,'العيادات الطبية المتكاملة',info.clinics[0])+'<div id="roster"><h2>التخصصات ومواعيد الأطباء</h2><p>للاستفسار عن التخصصات المتاحة ومواعيد الأطباء، تواصل مع المركز.</p></div><div class="actions">'+book(k)+'</div><br>'+call
+ if(k==='clinics')return '<div class="doctor-intro"><strong>دليل الأطباء</strong><p>المركز مفتوح على مدار 24 ساعة يومياً. تختلف مواعيد العيادات بحسب الطبيب. اختر التخصص أو يوم الزيارة للبحث في الجدول بتوقيت صنعاء.</p></div><div id="roster"><p role="status">جارٍ تحميل دليل الأطباء…</p></div>'+call
  if(labPaths.includes(k))return labDetail(k)
  if(k.includes('/')&&info[key(k)])return detail(k)
- if(k==='contact')return '<h2>صنعاء - شارع تعز - جولة تعز</h2>'+call+'<h2>أوقات الدوام</h2>'+days.map((d,i)=>`<div class="card">${d}<b data-day="${i}">يرجى الاتصال للتأكد</b></div>`).join('')
+ if(k==='contact')return '<h2>صنعاء - شارع تعز - جولة تعز</h2>'+call+'<div class="contact-grid"><section><h2>أوقات دوام المركز</h2><p>تختلف <a href="/clinics">مواعيد الأطباء</a> عن الدوام العام.</p><table class="hours"><thead><tr><th>اليوم</th><th>الدوام</th></tr></thead><tbody>'+days.map((d,i)=>`<tr><th scope="row">${d}</th><td data-day="${i}">24 ساعة</td></tr>`).join('')+'</tbody></table></section><section id="mapBox">'+locationBlock()+'</section></div>'
  if(k==='privacy')return '<p>تُجمع بيانات التواصل وتفاصيل الطلب والمرفقات لمعالجة طلبك ومتابعته. يطّلع عليها الموظفون حسب الصلاحيات، وقد تُستخدم خدمة مراسلة لتأكيد الحالة عند تفعيلها. لا تشارك رمز التحقق. للتصحيح أو طلب الحذف أو معرفة مدة الاحتفاظ المعتمدة تواصل مع الإدارة.</p>'+call
  if(k==='cookies')return '<p>تستخدم لوحة التحكم ملف ارتباط ضرورياً للجلسة ينتهي بعد ساعة. لا تستخدم هذه النسخة ملفات تتبع إعلانية. قد يتصل المتصفح بمزود الخطوط ومصادر الوسائط المنشورة.</p>'
  if(k==='terms')return '<p>المعلومات توعوية ولا تحل محل الاستشارة الطبية. طلب الموعد أو الزيارة يخضع لتأكيد الإدارة. استخدم بياناتك الصحيحة ولا تطلب ملفات أشخاص آخرين دون تفويض. الموقع غير مخصص للطوارئ.</p>'

@@ -35,6 +35,27 @@ const slides = [
  ['صحتكم','أولويتنا','فريق طبي متخصص وتقنيات حديثة لخدمتكم.']
 ]
 
+const mapUrl='https://maps.app.goo.gl/mFovQYPfHnAHF5nY9'
+const coords=[15.3363309,44.2215063]
+function locationBlock([lat,lon]=coords){
+ const box=[lon-.005,lat-.003,lon+.005,lat+.003].join(',')
+ const current=lat===coords[0]&&lon===coords[1]
+ return `<div class="location"><iframe title="خريطة مركز المأمون الطبي التشخيصي" width="100%" height="365" loading="lazy" referrerpolicy="no-referrer" src="https://www.openstreetmap.org/export/embed.html?bbox=${box}&amp;marker=${lat},${lon}"></iframe>
+ <div class="actions"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${lat},${lon}" target="_blank" rel="noopener">الاتجاهات إلى المركز ↗</a>
+ <a class="outline" target="_blank" rel="noopener" href="${current?mapUrl:'https://www.google.com/maps/search/?api=1&amp;query='+lat+','+lon}">فتح خرائط Google</a></div></div>`
+}
+const physicianDays=(date)=>date?(new Date(date+'T12:00:00Z').getUTCDay()+1)%7:null
+const normalizeName=s=>s.normalize('NFKD').replace(/[\u064B-\u065F\s.ـ]/g,'').replaceAll('ى','ي').replaceAll('ة','ه').toLowerCase()
+function scheduleProblem(doctor,date,time){
+ if(!doctor||!date)return ''
+ const day=physicianDays(date)
+ if(doctor.weekdays?.length&&!doctor.weekdays.includes(day))return 'اليوم المختار خارج أيام استقبال الطبيب. اختر يوماً آخر.'
+ if(!time||!doctor.window||!doctor.window.days.includes(day))return ''
+ const [h,m]=time.split(':').map(Number),minutes=h*60+m
+ if(minutes<doctor.window.start*60||minutes>=doctor.window.end*60)return 'اختر وقتاً ضمن فترة الاستقبال المنشورة.'
+ return ''
+}
+
 const info={
  radiology:['نستخدم وسائل تصوير مختلفة لدراسة الأعضاء والعظام والأوعية. اختر الفحص المذكور في طلب الطبيب.'],
  laboratory:['تحاليل مخبرية باستخدام أجهزة وتقنيات حديثة وبإشراف كوادر مختبرية مؤهلة.'],
@@ -97,7 +118,7 @@ function services(){
 }
 function english(){
  return `<div class="english" dir="ltr" lang="en"><div class="lead"><div><strong>Al Maamoon Medical Diagnostic Center</strong><p>Diagnostic imaging, laboratory testing and medical clinics in Sana’a, Yemen.</p></div><img src="/photo0.webp" alt="Illustration of a medical scanner"></div>
- <h2>Plan your visit</h2><p>Taiz Street, Taiz Roundabout, Sana’a. Please call us to confirm opening hours, preparation instructions and availability before travelling.</p>
+ <h2>Plan your visit</h2><p>Taiz Street, Taiz Roundabout, Sana’a. Open 24 hours a day, seven days a week. Doctor schedules vary. Call to confirm your appointment and preparation instructions before travelling.</p>
  <div class="actions"><a class="btn" href="tel:+967780000254">Call +967 780000254</a><a class="outline" href="tel:8000096">Local toll-free 8000096</a></div>
  <h2>Patient services</h2><p>Online forms are in Arabic. A request is confirmed only after staff approval. Your tracking code is separate from the verification code for your report.</p>
  <div class="actions"><a class="outline" href="/booking">Request an appointment</a><a class="outline" href="/track">Track a request</a><a class="outline" href="/results">Download a report</a><a href="/">العربية</a></div></div>`
@@ -178,6 +199,907 @@ function download(blob,name){
 }
 function pdf(data){download(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'application/pdf'}),'document.pdf')}
 
+const staff = [
+ {
+  "id": "v4-clinic-01",
+  "type": "clinic",
+  "title": "العظام والمفاصل",
+  "text": "استقبال مراجعي تخصص العظام والمفاصل بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-01",
+  "type": "doctor",
+  "title": "د. عبدالفتاح محمد الصيادي",
+  "summary": "استشاري جراحة العظام والمفاصل والعمود الفقري",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-01",
+  "category": "العظام والمفاصل",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-doctor-09",
+  "type": "doctor",
+  "title": "د. ذا النوان أبو طالب",
+  "summary": "استشاري أمراض وجراحة العظام والمفاصل والعمود الفقري",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-01",
+  "category": "العظام والمفاصل",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-doctor-27",
+  "type": "doctor",
+  "title": "د. يحيى عبدالرحمن واسغي",
+  "summary": "أخصائي أول أمراض وجراحة العظام والمفاصل",
+  "schedule": "من الساعة 8:00 صباحاً وحتى 1:00 ظهراً",
+  "clinicId": "v4-clinic-01",
+  "category": "العظام والمفاصل",
+  "approved": true,
+  "weekdays": [],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "start": 8,
+   "end": 13
+  }
+ },
+ {
+  "id": "v4-clinic-02",
+  "type": "clinic",
+  "title": "النساء والتوليد والعقم",
+  "text": "استقبال مراجعي تخصص النساء والتوليد والعقم بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-02",
+  "type": "doctor",
+  "title": "د. إبتسام إبراهيم الوصابي",
+  "summary": "استشاري أمراض وجراحة النساء والتوليد والعقم",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-02",
+  "category": "النساء والتوليد والعقم",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-clinic-03",
+  "type": "clinic",
+  "title": "القلب والباطنة والقسطرة القلبية",
+  "text": "استقبال مراجعي تخصص القلب والباطنة والقسطرة القلبية بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-03",
+  "type": "doctor",
+  "title": "د. أريج عثمان الجبلي",
+  "summary": "استشاري أمراض الباطنة وأمراض القلب",
+  "schedule": "الأحد - الاثنين - الثلاثاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-03",
+  "category": "القلب والباطنة والقسطرة القلبية",
+  "approved": true,
+  "weekdays": [
+   1,
+   2,
+   3
+  ],
+  "window": {
+   "days": [
+    1,
+    2,
+    3
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-doctor-06",
+  "type": "doctor",
+  "title": "د. أماني أحمد الجعبالة",
+  "summary": "استشاري أمراض الباطنة والقلب والقسطرة القلبية",
+  "schedule": "يومياً من السبت إلى الأربعاء من 8:00 صباحاً وحتى 3:00 عصراً",
+  "clinicId": "v4-clinic-03",
+  "category": "القلب والباطنة والقسطرة القلبية",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 8,
+   "end": 15
+  }
+ },
+ {
+  "id": "v4-doctor-20",
+  "type": "doctor",
+  "title": "د. عبير محمد الصلبه",
+  "summary": "استشاري أمراض الباطنة وأمراض القلب",
+  "schedule": "السبت - الأربعاء - الخميس من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-03",
+  "category": "القلب والباطنة والقسطرة القلبية",
+  "approved": true,
+  "weekdays": [
+   0,
+   4,
+   5
+  ],
+  "window": {
+   "days": [
+    0,
+    4,
+    5
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-doctor-21",
+  "type": "doctor",
+  "title": "د. علي محمد عبدالله عثمان",
+  "summary": "استشاري أمراض القلب والقسطرة القلبية",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-03",
+  "category": "القلب والباطنة والقسطرة القلبية",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-clinic-04",
+  "type": "clinic",
+  "title": "جراحة المخ والأعصاب والعمود الفقري",
+  "text": "استقبال مراجعي تخصص جراحة المخ والأعصاب والعمود الفقري بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-04",
+  "type": "doctor",
+  "title": "د. أنور يحيى الأرحبي",
+  "summary": "استشاري أمراض وجراحة المخ والأعصاب والعمود الفقري",
+  "schedule": "من السبت إلى الخميس (الفترتين الصباحية والمسائية)",
+  "clinicId": "v4-clinic-04",
+  "category": "جراحة المخ والأعصاب والعمود الفقري",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ]
+ },
+ {
+  "id": "v4-doctor-10",
+  "type": "doctor",
+  "title": "د. جمال أحمد العنسي",
+  "summary": "أخصائي أول أمراض وجراحة المخ والأعصاب والعمود الفقري",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-04",
+  "category": "جراحة المخ والأعصاب والعمود الفقري",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-doctor-26",
+  "type": "doctor",
+  "title": "د. عمار المخلافي",
+  "summary": "استشاري جراحة المخ والأعصاب والعمود الفقري",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-04",
+  "category": "جراحة المخ والأعصاب والعمود الفقري",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-clinic-05",
+  "type": "clinic",
+  "title": "الكلى والمسالك البولية",
+  "text": "استقبال مراجعي تخصص الكلى والمسالك البولية بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-05",
+  "type": "doctor",
+  "title": "د. وليد أحمد الأصبحي",
+  "summary": "استشاري أمراض وجراحة الكلى والمسالك البولية",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-05",
+  "category": "الكلى والمسالك البولية",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-doctor-07",
+  "type": "doctor",
+  "title": "د. أحمد عبدالدايم الحداد",
+  "summary": "استشاري جراحة المناظير وأمراض الكلى والمسالك البولية",
+  "schedule": "يومياً من السبت إلى الأربعاء من 8:00 صباحاً وحتى 3:00 عصراً",
+  "clinicId": "v4-clinic-05",
+  "category": "الكلى والمسالك البولية",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 8,
+   "end": 15
+  }
+ },
+ {
+  "id": "v4-doctor-13",
+  "type": "doctor",
+  "title": "د. زين العابدين جروش",
+  "summary": "استشاري أمراض وجراحة الكلى والمسالك البولية",
+  "schedule": "يومياً من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-05",
+  "category": "الكلى والمسالك البولية",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-doctor-15",
+  "type": "doctor",
+  "title": "د. عائشة حسين خيران",
+  "summary": "استشارية مناظير وجراحة الكلى والمسالك البولية",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-05",
+  "category": "الكلى والمسالك البولية",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-doctor-23",
+  "type": "doctor",
+  "title": "د. أحمد محمد مطهر",
+  "summary": "استشاري أمراض باطنة الكلى والمسالك البولية",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-05",
+  "category": "الكلى والمسالك البولية",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-clinic-06",
+  "type": "clinic",
+  "title": "الباطنة والصدر والجهاز التنفسي",
+  "text": "استقبال مراجعي تخصص الباطنة والصدر والجهاز التنفسي بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-08",
+  "type": "doctor",
+  "title": "د. بسام فؤاد الصلوي",
+  "summary": "استشاري أمراض الباطنة والصدر والجهاز التنفسي",
+  "schedule": "يومياً من السبت إلى الأربعاء من 5:00 عصراً وحتى 8:00 مساءً",
+  "clinicId": "v4-clinic-06",
+  "category": "الباطنة والصدر والجهاز التنفسي",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 17,
+   "end": 20
+  }
+ },
+ {
+  "id": "v4-clinic-07",
+  "type": "clinic",
+  "title": "الجلدية والتجميل",
+  "text": "استقبال مراجعي تخصص الجلدية والتجميل بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-11",
+  "type": "doctor",
+  "title": "د. فتحية جازم العواضي",
+  "summary": "استشاري أمراض الجلدية والتجميل",
+  "schedule": "الأحد - الثلاثاء - الأربعاء من 8:00 صباحاً وحتى 1:00 ظهراً",
+  "clinicId": "v4-clinic-07",
+  "category": "الجلدية والتجميل",
+  "approved": true,
+  "weekdays": [
+   1,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    1,
+    3,
+    4
+   ],
+   "start": 8,
+   "end": 13
+  }
+ },
+ {
+  "id": "v4-doctor-14",
+  "type": "doctor",
+  "title": "د. خولة أمين الجبري",
+  "summary": "أخصائية أمراض الجلدية والتجميل والعلاج بالليزر",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-07",
+  "category": "الجلدية والتجميل",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-clinic-08",
+  "type": "clinic",
+  "title": "باطنة المخ والأعصاب",
+  "text": "استقبال مراجعي تخصص باطنة المخ والأعصاب بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-12",
+  "type": "doctor",
+  "title": "د. علي غالب القرن",
+  "summary": "استشاري باطنة المخ والأعصاب والعمود الفقري",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-08",
+  "category": "باطنة المخ والأعصاب",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-doctor-22",
+  "type": "doctor",
+  "title": "د. فواز أحمد عقبة",
+  "summary": "استشاري أمراض باطنة المخ والأعصاب والعمود الفقري",
+  "schedule": "يومياً من السبت إلى الأربعاء من 8:00 صباحاً وحتى 3:00 عصراً",
+  "clinicId": "v4-clinic-08",
+  "category": "باطنة المخ والأعصاب",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 8,
+   "end": 15
+  }
+ },
+ {
+  "id": "v4-clinic-09",
+  "type": "clinic",
+  "title": "الباطنية وأمراض الدم",
+  "text": "استقبال مراجعي تخصص الباطنية وأمراض الدم بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-16",
+  "type": "doctor",
+  "title": "د. محمد عبدالله داود",
+  "summary": "استشاري أمراض الباطنية وأمراض الدم",
+  "schedule": "الأحد - الثلاثاء من 4:00 عصراً وحتى 9:00 مساءً، والخميس صباحاً",
+  "clinicId": "v4-clinic-09",
+  "category": "الباطنية وأمراض الدم",
+  "approved": true,
+  "weekdays": [
+   1,
+   3,
+   5
+  ],
+  "window": {
+   "days": [
+    1,
+    3
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-doctor-28",
+  "type": "doctor",
+  "title": "د. سام علي المنتصر",
+  "summary": "استشاري أمراض الباطنية وأمراض الدم",
+  "schedule": "السبت-الاثنين- الأربعاء من 4 عصرا - 9 ليلا",
+  "clinicId": "v4-clinic-09",
+  "category": "الباطنية وأمراض الدم",
+  "approved": true,
+  "weekdays": [
+   0,
+   2,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    2,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-clinic-10",
+  "type": "clinic",
+  "title": "السكري والغدد الصماء",
+  "text": "استقبال مراجعي تخصص السكري والغدد الصماء بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-17",
+  "type": "doctor",
+  "title": "د. نوال محمد الشرعبي",
+  "summary": "استشاري أمراض الباطنة والسكري والغدد الصماء",
+  "schedule": "يومياً من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-10",
+  "category": "السكري والغدد الصماء",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-clinic-11",
+  "type": "clinic",
+  "title": "الأطفال وحديثو الولادة",
+  "text": "استقبال مراجعي تخصص الأطفال وحديثو الولادة بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-18",
+  "type": "doctor",
+  "title": "د. رأفت عبدالرؤوف القاضي",
+  "summary": "استشاري أمراض طب الأطفال وحديثي الولادة",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-11",
+  "category": "الأطفال وحديثو الولادة",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-clinic-12",
+  "type": "clinic",
+  "title": "الأنف والأذن والحنجرة",
+  "text": "استقبال مراجعي تخصص الأنف والأذن والحنجرة بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-19",
+  "type": "doctor",
+  "title": "د. علي عبيد مثنى",
+  "summary": "استشاري أمراض وجراحة الأنف والأذن والحنجرة",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-12",
+  "category": "الأنف والأذن والحنجرة",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-clinic-13",
+  "type": "clinic",
+  "title": "الجهاز الهضمي والكبد والمناظير",
+  "text": "استقبال مراجعي تخصص الجهاز الهضمي والكبد والمناظير بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-24",
+  "type": "doctor",
+  "title": "د. عبدالباسط عبده الحاج مقبل",
+  "summary": "استشاري أمراض والمناظير والجهاز الهضمي والكبد",
+  "schedule": "من السبت إلى الخميس الفترة الصباحية والفترة المسائية",
+  "clinicId": "v4-clinic-13",
+  "category": "الجهاز الهضمي والكبد والمناظير",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ]
+ },
+ {
+  "id": "v4-clinic-14",
+  "type": "clinic",
+  "title": "التغذية العلاجية والحميات",
+  "text": "استقبال مراجعي تخصص التغذية العلاجية والحميات بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-25",
+  "type": "doctor",
+  "title": "د. وجدان علي شمسان",
+  "summary": "أخصائية التغذية العلاجية والحميات",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-14",
+  "category": "التغذية العلاجية والحميات",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ },
+ {
+  "id": "v4-clinic-15",
+  "type": "clinic",
+  "title": "الجراحة العامة والمناظير وجراحة الأورام",
+  "text": "استقبال مراجعي تخصص الجراحة العامة والمناظير وجراحة الأورام بحسب المواعيد المبيّنة لكل طبيب.",
+  "approved": true
+ },
+ {
+  "id": "v4-doctor-29",
+  "type": "doctor",
+  "title": "د. مجاهد نهشل",
+  "summary": "استشاري الجراحة العامة والمناظير وجراحة الأورام",
+  "schedule": "من السبت إلى الأربعاء من 4:00 عصراً وحتى 9:00 مساءً",
+  "clinicId": "v4-clinic-15",
+  "category": "الجراحة العامة والمناظير وجراحة الأورام",
+  "approved": true,
+  "weekdays": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "window": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 16,
+   "end": 21
+  }
+ }
+]
+
+
+const texts=[
+ ['لماذا لا تكفي قراءة رقم التحليل وحده؟','قد ترى علامة بجوار إحدى القيم. ماذا تعني، وما السؤال المفيد للطبيب؟','يضع المختبر إلى جانب القياس نطاقاً مرجعياً للمقارنة. قد تختلف هذه الحدود باختلاف طريقة القياس أو الفئة العمرية أو المختبر. عند مراجعة تقريرين، انتبه إلى اسم المؤشر ووحدة القياس والنطاق المطبوع في كل تقرير.\n\nوجود نتيجة خارج النطاق لا يثبت مرضاً بمفرده، ووجودها داخله لا يحسم كل الاحتمالات. اسأل طبيبك عن معنى التغير مقارنة بنتائجك السابقة، وهل يؤثر في خطة المتابعة.','how-to-understand-your-lab-results','sample'],
+ ['ما الذي تكشفه صورة الدم عن فقر الدم؟','صورة الدم تجمع أكثر من قياس واحد، ولكل قياس دور مختلف.','ينقل الهيموغلوبين الموجود في خلايا الدم الحمراء الأكسجين إلى أنسجة الجسم. تشمل صورة الدم قياس تركيزه وعدد الخلايا ومؤشرات تصف حجمها. وقد يساعد انخفاض الهيموغلوبين في اكتشاف فقر الدم.\n\nقد تتشابه الأعراض مع حالات أخرى، كما تختلف أسباب فقر الدم. عند مناقشة التقرير اسأل عن المؤشرات التي استند إليها الطبيب، وهل يلزم استكمال التقييم قبل تحديد السبب.','complete-blood-count-cbc','sample'],
+ ['كيف تختار الفحوصات الدورية مع طبيبك؟','تبدأ الزيارة الوقائية بمراجعة التاريخ الصحي والفحوص السابقة.','يختلف احتياج الناس إلى الفحص الدوري بحسب العمر والتاريخ الصحي والعائلي وعوامل الخطر. قد يقترح الطبيب فحصاً في وقت محدد ويؤجل آخر إذا لم يكن لازماً الآن.\n\nدوّن تاريخ آخر فحص ونتيجته والأسئلة التي تريد مناقشتها. اسأل عن فائدة الفحص لك، وما الذي قد يتغير بعد ظهور النتيجة، ومتى ينبغي مراجعتها.','https://medlineplus.gov/healthscreening.html','photo2'],
+ ['هل مؤشرات الأورام مناسبة للكشف المبكر دائماً؟','تعتمد قيمة المؤشر على سبب طلبه وما يُراد معرفته من النتيجة.','قد ترتفع بعض مؤشرات الأورام بسبب حالات غير سرطانية، وقد تبقى ضمن النطاق المعتاد لدى بعض المصابين. لذلك لا يصح الاعتماد على رقم منفرد للفصل بين وجود المرض وغيابه.\n\nقد يستخدم الطبيب مؤشراً محدداً للمساعدة في المتابعة مع فحوص أخرى. اسأله عن الهدف من القياس، وهل يحتاج إلى مقارنته بنتيجة سابقة أو صورة تشخيصية.','tumor-marker-tests','photo1'],
+ ['الماموجرافي للكشف المبكر وللتشخيص','قد يُستخدم الجهاز نفسه للإجابة عن سؤالين مختلفين.','يُستخدم تصوير الثدي للكشف المبكر للبحث عن تغيرات قبل ظهور الأعراض. أما التصوير التشخيصي فقد يُطلب لتقييم تغير لاحظته المراجعة أو لاستكمال دراسة صورة سابقة.\n\nقد تتطلب الدراسة صوراً إضافية لتركيز النظر على منطقة معينة. طلب هذه الصور لا يعني بحد ذاته وجود سرطان. ناقشي مع الطبيب سبب الإحالة وكيف ستصل إليك نتيجة التقييم.','https://www.cancer.gov/types/breast/screening/mammograms','mammo'],
+ ['كيف يُقيّم السمع لدى طفل لا يستطيع وصف ما يسمعه؟','توجد اختبارات تسجّل استجابة المسار السمعي دون اشتراط إجابة لفظية.','في فحص الاستجابة السمعية لجذع الدماغ تُقدَّم أصوات عبر سماعات، وتلتقط حساسات على الرأس الاستجابات الكهربائية المرتبطة بها. يمكن أن يفيد ذلك عندما يصعب الاعتماد على استجابة الطفل السلوكية وحدها.\n\nيختار اختصاصي السمع الاختبارات المناسبة بحسب العمر والسؤال المطلوب. اسأله عن دور كل اختبار، وكيف ستُجمع النتائج لتحديد الحاجة إلى المتابعة.','https://www.asha.org/public/hearing/Auditory-Brainstem-Response/','photo2'],
+ ['ما الذي يسجله تخطيط القلب؟','تُظهر خطوط التخطيط تغير الإشارات الكهربائية مع كل نبضة.','تسجل أقطاب على الجلد النشاط الكهربائي للقلب وتعرضه على هيئة موجات. يراجع المختص سرعة النبض وانتظامه وتوقيت الإشارات.\n\nيمثل التخطيط المعتاد فترة محدودة من الزمن. إذا كانت الأعراض تأتي وتذهب، يساعد وصف توقيتها ومدتها الطبيب على تقييم مدى الحاجة إلى تسجيل يستمر فترة أطول.','electrocardiogram','echo'],
+ ['لماذا يتكرر النفخ أثناء قياس التنفس؟','يقيّم الفحص مقدار الهواء وسرعة خروجه أثناء التنفس.','يستخدم المختص جهازاً يقيس الهواء الذي يتحرك عند التنفس عبر قطعة فموية. قد تختلف النتيجة من محاولة إلى أخرى تبعاً لطريقة الأداء.\n\nتساعد المحاولات المتكررة على مقارنة القياسات واختيار تسجيلات متسقة. ويقيّم الطبيب النتيجة في سياق الأعراض والتاريخ الصحي، وقد يطلب قياسات أخرى لوظائف الرئتين.','lung-function-tests','photo2'],
+ ['ما الفرق بين قياس كثافة العظام وصورة الكسر؟','يجيب كل فحص عن سؤال مختلف يتعلق بصحة العظم.','يُستخدم قياس الكثافة لتقدير كمية المعادن في العظم، وغالباً ما يركز على الورك أو العمود الفقري. قد يستعين الطبيب به لتقييم هشاشة العظام واحتمال الكسور.\n\nأما عند تقييم إصابة محددة فيبحث الطبيب عن تغير في بنية العظم باستخدام التصوير المناسب. اسأله عن الهدف من الفحص وكيف تؤثر نتيجته في المتابعة.','https://www.radiologyinfo.org/en/info/dexa','dexa'],
+ ['ثلاثة أسئلة للمختبر قبل موعدك','تختلف متطلبات التحليل حتى عندما تتشابه أسماء الفحوصات.','ما الاسم الدقيق للتحليل؟ وهل يتطلب توقيتاً محدداً؟ وهل توجد تعليمات خاصة بالطعام أو الأدوية؟ اطرح هذه الأسئلة على المختبر مع ذكر اسم الفحص كما ورد في الطلب.\n\nلا تطبّق تعليمات تحليل سابق على طلب جديد، ولا تغيّر دواءً من تلقاء نفسك. إذا لم تتمكن من اتباع التعليمات التي تلقيتها، أخبر الفريق ليحدد الإجراء المناسب.','how-to-prepare-for-a-lab-test','sample']
+]
+const drafts=texts.map(([title,summary,text,ref,image],i)=>({
+ id:'guide-'+(i+1),type:'article',title,summary,text,category:categories[i],
+ link:ref.startsWith('https:')?ref:'https://medlineplus.gov/lab-tests/'+ref+'/',
+ image:'/'+image+'.webp',approved:false
+}))
+
+const noticesForVisitors=[
+ {id:'welcome-video',type:'video',title:'دليل زيارة مركز المأمون',category:'التعريف بالمركز',summary:'فيديو تعريفي صامت • 20 ثانية',text:'مركز المأمون الطبي التشخيصي، تشخيص سليم لعلاج آمن. خدماتنا تشمل الأشعة التشخيصية والمختبرات والعيادات. ابحث عن طبيبك بالتخصص أو اليوم ثم اطلب موعداً. المركز مفتوح على مدار الساعة، وتختلف مواعيد الاستقبال بحسب الطبيب. صنعاء، شارع تعز، جولة تعز. الرقم المجاني 8000096 وخدمة العملاء 780000254.',link:'/intro.mp4',approved:true},
+ {id:'hours-announcement',type:'news',title:'المركز يستقبلكم طوال أيام الأسبوع',category:'إعلانات',summary:'يفتح مركز المأمون الطبي التشخيصي أبوابه على مدار 24 ساعة يومياً في صنعاء، شارع تعز، جولة تعز.',text:'تختلف مواعيد الأطباء عن الدوام العام للمركز. راجع دليل العيادات قبل الزيارة، أو تواصل مع خدمة العملاء على الرقم 780000254 لتأكيد الموعد.',approved:true},
+ {id:'directory-announcement',type:'news',title:'دليل العيادات ومواعيد الأطباء',category:'خدمات المراجعين',summary:'يمكنكم البحث باسم الطبيب أو التخصص أو يوم الزيارة من صفحة العيادات الطبية.',text:'اختاروا بطاقة الطبيب للاطلاع على ساعات الاستقبال. بعد إرسال الطلب احتفظوا برقم المتابعة والرمز السري لمراجعة حالته. يتم تأكيد الموعد من الإدارة.',approved:true}
+]
+
+
 
 
 
@@ -189,15 +1111,17 @@ let records=[]
 const of=t=>records.filter(r=>r.type===t)
 const names=t=>of(t).map(r=>r.title)
 const date=()=>new Date(Date.now()+10800000).toISOString().slice(0,10)
-const image=r=>r.image?'<img loading="lazy" alt="'+esc(r.title)+'" src="'+esc(r.image)+'">':''
-const card=r=>`<article class="panel">${image(r)}${r.type==='video'&&/\.(mp4|webm)(\?|$)/i.test(r.link||'')?'<video controls playsinline preload="none" aria-label="'+esc(r.title)+'" src="'+esc(r.link)+'"></video>':''}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
+const image=r=>r.image?'<img loading="lazy" alt="'+esc(r.title)+'" src="'+esc(preview?r.image.replace(/^\//,''):r.image)+'">':''
+const mediaPath=r=>r.link==='/intro.mp4'&&preview?'intro.mp4':esc(r.link)
+const card=r=>`<article class="panel">${image(r)}${r.type==='video'&&/\.(mp4|webm)(\?|$)/i.test(r.link||'')?'<video controls playsinline preload="none" aria-label="'+esc(r.title)+'" src="'+mediaPath(r)+'"></video>':''}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
  ${r.price?'<p>التكلفة '+esc(r.price)+'</p>':''}${r.requirements?'<p>المتطلبات '+esc(r.requirements)+'</p>':''}
- ${r.link?'<a rel="noopener noreferrer" href="'+esc(r.link)+'">فتح الرابط ↗</a>':''}
+ ${r.link?'<a rel="noopener noreferrer" href="'+mediaPath(r)+'">'+(r.type==='article'?'المصدر الطبي':'فتح الرابط')+' ↗</a>':''}
  ${['doctor','clinic','lab','department','scan'].includes(r.type)?'<button class="btn" data-item="'+esc(r.id)+'">حجز موعد</button>':''}
- ${r.type==='article'?'<button class="outline" data-share="'+esc(r.id)+'">مشاركة</button>':''}</article>`
+ ${r.type==='article'&&!preview?'<button class="outline" data-share="'+esc(r.id)+'">مشاركة</button>':''}</article>`
 function makeForm(root,k,selected='',item){
  if(k==='careers'&&!names('job').length){root.textContent=preview?'تظهر الوظائف المنشورة ونموذج التقديم بعد الاتصال بالخادم.':'لا توجد وظائف منشورة حالياً. عند فتح التقديم ستظهر شروط الوظيفة ونموذج إرسال السيرة الذاتية هنا.';return}
  const preset=selection(selected,item)
+ if(selected==='clinics'||selected==='laboratory'||selected==='radiology')preset.exam=''
  const lists={department:[...Object.values(departments),'العيادات الطبية',...names('department')],doctor:names('doctor'),type:['شكوى','اقتراح'],job:names('job')}
  function field(key){
   const n=key.replace('?',''),opt=key.endsWith('?'),req=opt?'':'required'
@@ -208,8 +1132,9 @@ function makeForm(root,k,selected='',item){
   if(/^r\d$/.test(n))return '<fieldset><legend>'+labels[n]+'</legend><div class="rating">'+[1,2,3,4,5].map(v=>'<label><input type="radio" required name="'+n+'" value="'+v+'"><span>'+v+'</span></label>').join('')+'</div></fieldset>'
   return `<label>${labels[n]}${opt?' (اختياري)':''}${choices?`<select name="${n}" ${req}><option value="">اختر</option>${options(choices,current)}</select>`:['notes','message'].includes(n)?`<textarea name="${n}" maxlength="2000" ${req}></textarea>`:`<input name="${n}" type="${type}" ${req} maxlength="200" ${type==='file'?'accept="application/pdf"':type==='date'?'min="'+date()+'"':'value="'+esc(current)+'"'}>`}</label>`
  }
+ const bookingFields=k==='booking'?'<fieldset class="appointment"><legend>١ • الخدمة والموعد</legend><div class="fields">'+['department','exam','doctor?','kind','date','time'].map(field).join('')+'</div><div class="choices"></div></fieldset><fieldset class="appointment"><legend>٢ • معلومات التواصل</legend><div class="fields">'+['full','phone','notes?'].map(field).join('')+'</div></fieldset>':''
  const lookup=['track','results'].includes(k)
- root.innerHTML=`<form autocomplete="off"><strong>${pages[k]}</strong><p>${summaries[k]||''}</p><p>${lookup?'أدخل الرقم والرمز الخاصين بالخدمة.':k==='request-report'?'استخدم رقم الملف ورمز النتيجة الذي سلّمه لك المركز.':k==='survey'?'قيّم كل بند من 1 (ضعيف) إلى 5 (ممتاز).':['booking','home-visit'].includes(k)?'يخضع الطلب لمراجعة الإدارة والتأكد من توفر الخدمة.':''}</p><div class="fields">${forms[k].split(' ').map(field).join('')}</div><input name="website" hidden tabindex="-1" autocomplete="off">
+ root.innerHTML=`<form autocomplete="off"><strong>${pages[k]}</strong><p>${summaries[k]||''}</p><p>${lookup?'أدخل الرقم والرمز الخاصين بالخدمة.':k==='request-report'?'استخدم رقم الملف ورمز النتيجة الذي سلّمه لك المركز.':k==='survey'?'قيّم كل بند من 1 (ضعيف) إلى 5 (ممتاز).':['booking','home-visit'].includes(k)?'يخضع الطلب لمراجعة الإدارة والتأكد من توفر الخدمة.':''}</p>${bookingFields||'<div class="fields">'+forms[k].split(' ').map(field).join('')+'</div>'}<input name="website" hidden tabindex="-1" autocomplete="off">
  ${lookup?'':'<label><input type="checkbox" required name="consent"> أوافق على <a href="/privacy" target="_blank">سياسة الخصوصية</a></label>'}
  <button class="btn">${k==='results'?'تحميل التقرير':lookup?'متابعة':'إرسال'}</button><output role="status"></output></form>`
  if(k==='home-visit'&&!preview&&navigator.geolocation){
@@ -226,17 +1151,36 @@ function makeForm(root,k,selected='',item){
   const hints=document.createElement('datalist')
   hints.id=root.id==='request'?'pageHints':'modalHints'
   exam.setAttribute('list',hints.id);form.append(hints)
+  const slot=form.elements.namedItem('date'),clock=form.elements.namedItem('time')
+  const guidance=document.createElement('p')
+  guidance.className='schedule-note';guidance.setAttribute('role','status')
+  slot.closest('fieldset').append(guidance)
+  function showTime(){
+   const chosen=of('doctor').find(x=>doctor?.value===x.title&&exam.value===x.category)
+   const conflict=scheduleProblem(chosen,slot.value,clock.value)
+   guidance.hidden=!chosen
+   guidance.textContent=chosen?(chosen.schedule||'يرجى التأكد من المواعيد هاتفياً')+(conflict?' • '+conflict:!chosen.weekdays?.length?' • يرجى تأكيد الأيام مع المركز.':''):''
+   guidance.classList.toggle('conflict',Boolean(conflict))
+   slot.setCustomValidity(scheduleProblem(chosen,slot.value,''))
+   clock.setCustomValidity(conflict)
+  }
+  slot.oninput=clock.oninput=slot.onchange=clock.onchange=showTime
+  if(doctor)doctor.onchange=showTime
   function refreshDoctors(){
    if(!doctor)return
    const doctors=of('doctor').filter(x=>x.category===exam.value&&department.value===pages.clinics)
    const selectedName=doctor.value
    doctor.innerHTML='<option value="">اختر</option>'+options(doctors.map(x=>x.title),selectedName)
-   doctor.disabled=!doctors.length;doctor.closest('label').hidden=doctor.disabled
+   doctor.disabled=!doctors.length;doctor.closest('label').hidden=doctor.disabled;showTime()
   }
   function refreshChoices(){
    const dep=department.value
    const list=dep===pages.clinics?names('clinic'):dep===pages.laboratory?[...labs,...names('lab')]:dep===pages.radiology?[...Object.values(scans),...names('scan')]:[dep]
    hints.innerHTML=options(list)
+   const box=form.querySelector('.choices')
+   const choices=[...new Set(list.filter(Boolean))]
+   box.innerHTML=choices.length>1?'<small>اختيار سريع للفحص أو التخصص</small>'+choices.map(x=>'<button type="button" class="chip" aria-pressed="'+(x===exam.value)+'">'+esc(x)+'</button>').join(''):''
+   box.querySelectorAll('button').forEach(el=>el.onclick=()=>{exam.value=el.textContent;exam.dispatchEvent(new Event('input'))})
    refreshDoctors()
   }
   department.onchange=()=>{
@@ -244,12 +1188,15 @@ function makeForm(root,k,selected='',item){
    kind.value=department.value===pages.clinics?'موعد عيادة':department.value===pages.laboratory?'تحليل مخبري':'موعد فحص'
    refreshChoices()
   }
-  exam.oninput=refreshDoctors
+  exam.oninput=()=>{
+   refreshDoctors()
+   form.querySelectorAll('.chip').forEach(el=>el.setAttribute('aria-pressed',el.textContent===exam.value))
+  }
   refreshChoices()
  }
  if(preview){
   form.querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=true)
-  form.querySelector('button').textContent='للمعاينة فقط'
+  form.querySelector('button.btn').textContent='للمعاينة فقط'
   form.onsubmit=e=>e.preventDefault()
   const privacy=form.querySelector('a');if(privacy)privacy.href='privacy.html'
   out.textContent='شغّل الخادم لتفعيل الإرسال.'
@@ -278,16 +1225,25 @@ function display(){
  let items=page===''?of('stat'):type?of(type):[]
  if(page==='clinics'){
   items=[]
-  if(of('clinic').length){
-   $('#roster').innerHTML='<h2>التخصصات ومواعيد الأطباء</h2><label class="lookup">اختر العيادة<select id="specialty"><option value="">جميع التخصصات</option>'+of('clinic').map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title)+'</option>').join('')+'</select></label><div id="team"></div>'
-   const renderRoster=()=>{
-    $('#team').innerHTML=of('clinic').filter(c=>!$('#specialty').value||c.id===$('#specialty').value).map(c=>{
-     const doctors=of('doctor').filter(d=>d.clinicId===c.id)
-     return '<section>'+card(c)+(doctors.length?'<h3>أطباء العيادة</h3><div class="grid">'+doctors.map(d=>'<article class="panel">'+image(d)+'<h3>'+esc(d.title)+'</h3>'+[['المؤهلات',d.summary],['الخبرة',d.text],['أوقات الاستقبال',d.schedule]].filter(([,v])=>v).map(([t,v])=>'<strong>'+t+'</strong><p>'+esc(v)+'</p>').join('')+'<button class="btn" data-item="'+esc(d.id)+'">احجز مع الطبيب</button></article>').join('')+'</div>':'<p>تواصل مع المركز لمعرفة مواعيد استقبال هذه العيادة.</p>')+'</section>'
-    }).join('')
-   }
-   $('#specialty').onchange=renderRoster;renderRoster()
+  const clinics=of('clinic').sort((a,b)=>a.title.localeCompare(b.title,'ar'))
+  const doctors=of('doctor').sort((a,b)=>a.id.localeCompare(b.id))
+  const roster=$('#roster')
+  roster.innerHTML='<div class="directory-filters"><label>اسم الطبيب أو التخصص<input id="doctor-query" type="search" placeholder="ابحث في دليل الأطباء"></label><label>التخصص<select id="specialty"><option value="">جميع التخصصات</option>'+clinics.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title)+'</option>').join('')+'</select></label><label>يوم الاستقبال<select id="weekday"><option value="">جميع الأيام</option>'+days.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')+'<option value="unknown">أيام غير محددة</option></select></label><button class="outline" id="clear-directory">عرض الكل</button></div><p role="status" id="matches-count"></p><div id="clinic-about"></div><div class="doctor-grid" id="team"></div>'
+  function renderRoster(){
+   const query=normalizeName($('#doctor-query').value),day=$('#weekday').value
+   const selected=clinics.find(x=>x.id===$('#specialty').value)
+   $('#clinic-about').innerHTML=selected?card(selected):''
+   const visible=doctors.filter(d=>(!selected||d.clinicId===selected.id)&&normalizeName(d.title+d.summary+d.category).includes(query)&&(!day||(day==='unknown'?!d.weekdays?.length:d.weekdays?.includes(+day))))
+   $('#matches-count').textContent=visible.length?'عدد الأطباء المعروضين '+visible.length+' من '+doctors.length:'لا توجد نتائج مطابقة. عدّل البحث أو تواصل مع خدمة العملاء.'
+   $('#team').innerHTML=visible.map(d=>{
+    const initials=d.title.replace(/^د\.\s*/,'').split(/\s+/).slice(0,2).map(x=>x[0]).join(' ')
+    return '<article class="profile" id="profile-'+esc(d.id)+'"><div class="profile-header">'+(image(d)||'<div class="monogram" aria-hidden="true">'+esc(initials)+'</div>')+'<div><small>'+esc(d.category)+'</small><h2>'+esc(d.title)+'</h2></div></div><p>'+esc(d.summary||d.category)+'</p>'+(d.text?'<p>'+esc(d.text)+'</p>':'')+'<div class="timing"><b>مواعيد الاستقبال</b><p>'+esc(d.schedule||'للاستعلام تواصل مع المركز')+'</p>'+(!d.weekdays?.length?'<small>يرجى تأكيد أيام الاستقبال هاتفياً.</small>':'')+'</div><button class="btn" data-item="'+esc(d.id)+'">احجز مع الطبيب ←</button></article>'
+   }).join('')
   }
+  $('#specialty').onchange=$('#weekday').onchange=$('#doctor-query').oninput=renderRoster
+  $('#clear-directory').onclick=()=>{for(const k of ['#specialty','#weekday','#doctor-query'])$(k).value='';renderRoster()}
+  renderRoster()
+  if(location.hash.startsWith('#profile-'))document.getElementById(location.hash.slice(1))?.scrollIntoView()
  }
  const protocol=of('protocol').find(x=>x.target===page)
  if(protocol){
@@ -299,7 +1255,11 @@ function display(){
  const custom=of('page').find(x=>x.target===(page||'/'))
  if(custom){
   if(['quality-policy','terms','privacy','cookies','about','vision-mission'].includes(page))$('#baseline').hidden=true
-  dynamic.insertAdjacentHTML('beforebegin',card(custom))
+  else if(page.includes('/')&&$('.detail section')&&custom.text){
+   $('.detail section').querySelector('p').textContent=custom.text
+   if(custom.image&&$('.reserve img'))$('.reserve img').src=custom.image
+  }
+  if(!page.includes('/')||!$('.detail section')||!custom.text)dynamic.insertAdjacentHTML('beforebegin',card(custom))
  }
  const seo=of('seo').find(x=>x.target===(page||'/'))
  if(seo){document.title=seo.title;$('meta[name=description]').content=seo.summary||seo.title}
@@ -308,7 +1268,7 @@ function display(){
   $('#filters').innerHTML='<div class="fields"><label>البحث<input id="term"></label><label>التصنيف<select id="cat"><option value="">الكل</option>'+options(cats)+'</select></label><label>تاريخ النشر<input id="when" type="date"></label></div>'
   const filter=()=>{
    const filtered=items.filter(x=>(x.title+' '+x.text).includes($('#term').value)&&(!$('#cat').value||x.category===$('#cat').value)&&(!$('#when').value||x.date===$('#when').value)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))
-   dynamic.innerHTML=filtered.length?filtered.map(x=>'<section id="post-'+esc(x.id)+'">'+card(x)+(type==='article'&&filtered.some(y=>y.id!==x.id&&y.category===x.category)?'مقالات ذات صلة '+filtered.filter(y=>y.id!==x.id&&y.category===x.category).slice(0,3).map(y=>'<a href="#post-'+esc(y.id)+'">'+esc(y.title)+'</a>').join(' • '):'')+'</section>').join(''):'<p>لا توجد مواد مطابقة منشورة حالياً.</p>'
+   dynamic.innerHTML=filtered.length?filtered.map(x=>'<section id="post-'+esc(x.id)+'">'+card(x)+(type==='article'&&filtered.some(y=>y.id!==x.id&&y.category===x.category)?'مقالات ذات صلة '+filtered.filter(y=>y.id!==x.id&&y.category===x.category).slice(0,3).map(y=>'<a href="#post-'+esc(y.id)+'">'+esc(y.title)+'</a>').join(' • '):'')+'</section>').join(''):'<div class="panel"><h2>لا توجد مواد مطابقة حالياً</h2><p>يمكنك تصفح دليل الخدمات الطبية أو العودة إلى أحدث إعلانات المركز.</p><div class="actions"><a class="outline" href="'+(preview?'services.html':'/services')+'">دليل الخدمات</a><a class="outline" href="'+(preview?'media.html':'/media')+'">أخبار المركز</a></div></div>'
   }
   $('#filters').oninput=filter;filter()
   if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()
@@ -333,25 +1293,31 @@ function display(){
   for(const el of dynamic.querySelectorAll('.panel'))el.dataset.find=''
   $('#finder').dispatchEvent(new Event('input'))
  }
+ const customAddress=of('contact').find(r=>r.target==='address'&&r.text)
+ if(customAddress)for(const el of document.querySelectorAll('a[href="/contact"],#baseline>h2'))if(el.textContent.includes('جولة تعز'))el.textContent=customAddress.text
  if(page==='contact'){
   days.forEach((d,i)=>{const r=of('hours').find(x=>x.title===d);if(r)$('[data-day="'+i+'"]').textContent=r.schedule||r.text})
-  of('map').slice(0,1).forEach(x=>{
-   const [lat,lon]=x.target.split(',').map(Number)
-   const bbox=[lon-.008,lat-.006,lon+.008,lat+.006].join(',')
-   dynamic.insertAdjacentHTML('beforeend','<iframe title="موقع المركز" loading="lazy" width="100%" height="370" src="https://www.openstreetmap.org/export/embed.html?bbox='+bbox+'&amp;marker='+lat+','+lon+'"></iframe><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination='+lat+','+lon+'">الاتجاهات ↗</a>')
-  })
+  const pin=of('map')[0]
+  if(pin)$('#mapBox').innerHTML=locationBlock(pin.target.split(',').map(Number))
  }
+ if(of('hours').length)document.querySelectorAll('[data-hours]').forEach(el=>el.innerHTML='<a href="/contact">عرض أوقات الدوام</a>')
  if(!page)of('slide').forEach(x=>{
   const a=document.querySelectorAll('.hero article')[Number(x.target)-1]
   if(a){a.querySelector('.hero-title').textContent=x.title;a.querySelector('p').textContent=x.text||'';if(x.image)a.querySelector('img').src=x.image}
  })
  for(const el of [$('#social'),$('#top-social')])if(el)for(const x of of('social'))if(x.link)el.insertAdjacentHTML('beforeend','<a rel="noopener" href="'+esc(x.link)+'">'+esc(x.title)+'</a>')
+ if(page===''&&$('#home-news')){
+  const news=[...of('article'),...of('news')].sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).slice(0,3)
+  if(news.length)$('#home-news').innerHTML='<h2>أحدث المقالات والأخبار</h2><div class="grid">'+news.map(x=>'<a class="panel" href="'+(preview?'':'/')+(x.type==='article'?'awareness':'media')+(preview?'.html':'')+'#post-'+esc(x.id)+'">'+image(x)+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.summary)+'</p></a>').join('')+'</div>'
+ }
+ if(preview)return
  for(const x of records){
   const path=({lab:'laboratory',doctor:'clinics',clinic:'clinics',article:'awareness',news:'media',job:'careers',video:'videos',conference:'conferences',scan:'radiology',department:'departments'})[x.type]
-  if(path)$('#matches').insertAdjacentHTML('beforeend','<a href="/'+path+(['article','news','conference','video'].includes(x.type)?'#post-'+esc(x.id):'')+'">'+esc(x.title)+'</a>')
+  if(path)$('#matches').insertAdjacentHTML('beforeend','<a href="/'+path+(x.type==='doctor'?'#profile-'+esc(x.id):['article','news','conference','video'].includes(x.type)?'#post-'+esc(x.id):'')+'">'+esc(x.title)+'</a>')
  }
 }
 async function init(){
+ if(preview)records=[...staff,...noticesForVisitors]
  if(page==='admin'){
   if(preview){$('#console').textContent='لوحة الإدارة متاحة على المسار /admin بعد تشغيل الخادم.';return}
   await import('./dashboard.js');return
@@ -372,10 +1338,15 @@ async function init(){
  })
  if($('#request'))makeForm($('#request'),page)
  if(preview){
-  if($('#filters'))$('#dynamic').textContent='يُعرض المحتوى المنشور عند الاتصال بالخادم.'
+  if(['clinics','videos','media','archive',''].includes(page))display()
+  else if(page==='awareness'){
+   records=drafts.map(x=>({...x,summary:'مسودة للمراجعة • '+x.summary}))
+   display()
+  }else if($('#filters'))$('#dynamic').textContent='يُعرض المحتوى المنشور عند الاتصال بالخادم.'
   return
  }
  try{records=await api('public')}catch{
+  if(page==='clinics')$('#roster').textContent='تعذر تحميل دليل الأطباء.'
   if($('#filters')||page==='careers'||page==='clinics'||page==='laboratory')$('#dynamic').innerHTML='<p role="alert">تعذر تحميل البيانات المحدثة. <a href="/contact">تواصل مع المركز</a></p>'
   return
  }

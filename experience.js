@@ -20,7 +20,7 @@ export function services(){
 }
 export function english(){
  return `<div class="english" dir="ltr" lang="en"><div class="lead"><div><strong>Al Maamoon Medical Diagnostic Center</strong><p>Diagnostic imaging, laboratory testing and medical clinics in Sana’a, Yemen.</p></div><img src="/photo0.webp" alt="Illustration of a medical scanner"></div>
- <h2>Plan your visit</h2><p>Taiz Street, Taiz Roundabout, Sana’a. Please call us to confirm opening hours, preparation instructions and availability before travelling.</p>
+ <h2>Plan your visit</h2><p>Taiz Street, Taiz Roundabout, Sana’a. Open 24 hours a day, seven days a week. Doctor schedules vary. Call to confirm your appointment and preparation instructions before travelling.</p>
  <div class="actions"><a class="btn" href="tel:+967780000254">Call +967 780000254</a><a class="outline" href="tel:8000096">Local toll-free 8000096</a></div>
  <h2>Patient services</h2><p>Online forms are in Arabic. A request is confirmed only after staff approval. Your tracking code is separate from the verification code for your report.</p>
  <div class="actions"><a class="outline" href="/booking">Request an appointment</a><a class="outline" href="/track">Track a request</a><a class="outline" href="/results">Download a report</a><a href="/">العربية</a></div></div>`

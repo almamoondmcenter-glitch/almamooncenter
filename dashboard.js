@@ -3,12 +3,12 @@ import {pages,labs} from './routes.js'
 import {labels} from './catalog.js'
 import {$,api,esc,options,values,pdf,download} from './shared.js'
 const root=$('#console')
-const buckets={content:'المحتوى والصفحات',lab:'التحاليل',booking:'المواعيد','home-visit':'الزيارات','request-report':'طلبات التقارير',results:'التقارير',survey:'الاستبيانات',complaints:'الشكاوى',careers:'طلبات العمل',users:'المستخدمون',audit:'سجل العمليات'}
+const buckets={alerts:'تنبيهات بانتظار الإرسال',content:'المحتوى والصفحات',lab:'التحاليل',booking:'المواعيد','home-visit':'الزيارات','request-report':'طلبات التقارير',results:'التقارير',survey:'الاستبيانات',complaints:'الشكاوى',careers:'طلبات العمل',users:'المستخدمون',audit:'سجل العمليات'}
 let b,rows=[],page=0,total=0,scores=[],generation=0,searchTimer
 const privateList=()=>!['content','lab'].includes(b)
 const roles={super:'المشرف العام',manager:'مدير الموقع',editor:'مسؤول المحتوى',reception:'الاستقبال',booking:'مسؤول الحجوزات',lab:'مسؤول المختبر',reports:'مسؤول التقارير'}
-const titles={type:'النوع',title:'العنوان',text:'النص',category:'التصنيف',approved:'اعتماد النشر',status:'الحالة',attached:'مرفق',role:'الصلاحية',user:'المستخدم',action:'العملية',b:'القسم',idRef:'المرجع',author:'الكاتب',price:'التكلفة',requirements:'المتطلبات',summary:'الملخص',schedule:'المواعيد',target:'المسار',duration:'المدة',preparation:'التحضير',aftercare:'المتابعة',image:'الصورة',link:'الرابط',priceApproved:'اعتماد السعر',requirementsApproved:'اعتماد المتطلبات',clinicId:'رمز العيادة',...labels}
-const show=(k,v)=>typeof v==='boolean'?(v?'نعم':'لا'):k==='role'?roles[v]:k==='type'?types[v]||v:k==='b'?buckets[v]||v:v
+const titles={attempts:'عدد المحاولات',lastAttempt:'آخر محاولة',state:'حالة الطلب',type:'النوع',title:'العنوان',text:'النص',category:'التصنيف',approved:'اعتماد النشر',status:'الحالة',attached:'مرفق',role:'الصلاحية',user:'المستخدم',action:'العملية',b:'القسم',idRef:'المرجع',author:'الكاتب',price:'التكلفة',requirements:'المتطلبات',summary:'الملخص',schedule:'المواعيد',target:'المسار',duration:'المدة',preparation:'التحضير',aftercare:'المتابعة',image:'الصورة',link:'الرابط',priceApproved:'اعتماد السعر',requirementsApproved:'اعتماد المتطلبات',clinicId:'رمز العيادة',...labels}
+const show=(k,v)=>k==='lastAttempt'?new Date(v).toLocaleString('ar'):k==='target'&&b==='alerts'?(v==='admin'?'الإدارة':'المراجع'):typeof v==='boolean'?(v?'نعم':'لا'):k==='role'?roles[v]:k==='type'?types[v]||v:k==='b'?buckets[v]||v:v
 async function overview(){
  const el=$('#overview')
  if(!el)return
@@ -29,7 +29,7 @@ function login(){
 function start({role}){
  const perms=permissions[role]
  const keys=Object.keys(buckets).filter(k=>perms.includes('*')||perms.includes(k)||perms.includes('requests')&&['booking','home-visit','request-report'].includes(k))
- root.innerHTML='<div class="actions"><strong>'+esc(roles[role])+'</strong>'+(role==='super'?'<button class="outline" id="backup">نسخة احتياطية مشفرة</button>':'')+'</div><div class="metrics" id="overview"></div><div class="actions"><select aria-label="وحدة الإدارة" id="bucket">'+keys.map(k=>'<option value="'+k+'">'+buckets[k]+'</option>').join('')+'</select><button class="outline" id="refresh">تحديث</button><button class="btn" id="logout">خروج</button></div><section id="edit"></section><label>البحث والتصفية<input id="q" type="search"></label><div id="rows"></div>'
+ root.innerHTML='<div class="actions"><strong>'+esc(roles[role])+'</strong>'+(role==='super'?'<button class="outline" id="backup">نسخة احتياطية مشفرة</button>':'')+'</div><div class="metrics" id="overview"></div><div class="actions"><select aria-label="وحدة الإدارة" id="bucket">'+keys.map(k=>'<option value="'+k+'">'+buckets[k]+'</option>').join('')+'</select><button class="outline" id="refresh">تحديث</button><button class="btn" id="logout">خروج</button></div><section id="content-actions"></section><section id="edit"></section><label>البحث والتصفية<input id="q" type="search"></label><div id="rows"></div>'
  if($('#backup'))$('#backup').onclick=()=>{
   const box=document.createElement('dialog')
   box.innerHTML='<form><label>تأكيد كلمة المرور<input required type="password" name="pass" autocomplete="current-password"></label><button class="btn">تنزيل</button><button type="button">إلغاء</button><output></output></form>'
@@ -55,14 +55,31 @@ async function load(keep=false){
  clearTimeout(searchTimer);const turn=++generation
  b=$('#bucket').value
  const current=b
- if(!keep){page=0;$('#q').value='';$('#edit').innerHTML=''}rows=[];$('#rows').textContent='جارٍ التحميل…'
+ if(!keep){page=0;$('#q').value='';$('#edit').innerHTML='';$('#content-actions').innerHTML=''}rows=[];$('#rows').textContent='جارٍ التحميل…'
  try{
   const result=privateList()?await api('page',{b,page,query:$('#q').value}):await api('list',{b})
   if(current!==b||turn!==generation)return
   if(privateList()){rows=result.rows;total=result.total;scores=result.scores}else rows=result
-  if(!keep)edit()
+  if(!keep){edit();toolsForContent()}
   render()
  }catch(e){$('#rows').textContent=e.message}
+}
+function toolsForContent(){
+ const el=$('#content-actions')
+ el.innerHTML=''
+ if(b!=='content')return
+ el.innerHTML='<div class="actions"><label>تصفية المحتوى<select id="content-type"><option value="">كل الأنواع</option>'+Object.entries(types).filter(([key])=>key!=='lab').map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label><button class="outline" id="fresh">إضافة سجل</button><button class="outline" id="drafts">استيراد مسودات التوعية</button></div>'
+ $('#content-type').onchange=()=>{page=0;render()}
+ $('#fresh').onclick=()=>{edit({type:$('#content-type').value||'page'});$('#edit').scrollIntoView()}
+ $('#drafts').onclick=async()=>{
+  if(!confirm('إضافة المسودات الناقصة إلى المحتوى غير المنشور؟'))return
+  try{
+   const r=await api('import-drafts',{b:'content'})
+   await load()
+   $('#content-type').value='article';render()
+   alert('أضيفت '+r.count+' مسودة للمراجعة.')
+  }catch(e){alert(e.message)}
+ }
 }
 function edit(x={}){
  const flag=(key,title)=>'<label><input type="checkbox" name="'+key+'" '+(x[key]?'checked':'')+'> '+title+'</label>'
@@ -70,19 +87,22 @@ function edit(x={}){
  const field=(k,label,type='text',req=false)=>'<label>'+label+'<input type="'+type+'" name="'+k+'" '+(req?'required':'')+' value="'+esc(x[k])+'"></label>'
  let content=''
  if(['content','lab'].includes(b)){
-  content='<label>النوع<select name="type">'+Object.entries(types).filter(([k])=>(b==='lab')===(k==='lab')).map(([k,v])=>'<option value="'+k+'" '+(x.type===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+field('title','العنوان أو الاسم','text',true)
-  content+=b==='lab'?'<label>تصنيف التحليل<select name="category">'+options(labs,x.category)+'</select></label>'+field('price','التكلفة والعملة')+field('requirements','المتطلبات')+flag('priceApproved','اعتمدت التكلفة للنشر')+flag('requirementsApproved','اعتمدت المتطلبات للنشر'):field('target','مسار الصفحة أو رقم الشريحة')+'<label>التصنيف أو التخصص<input name="category" list="cats" value="'+esc(x.category)+'"><datalist id="cats">'+options(categories)+'</datalist></label>'+field('date','تاريخ النشر','date')+field('author','الكاتب أو المراجع')+field('link','الرابط','url')+field('schedule','المواعيد')+field('summary','الملخص أو المؤهلات')
+  content='<label>النوع<select name="type">'+Object.entries(types).filter(([k])=>(b==='lab')===(k==='lab')).map(([k,v])=>'<option value="'+k+'" '+((x.type||'page')===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+field('title','العنوان أو الاسم','text',true)
+  content+=b==='lab'?'<label>تصنيف التحليل<select name="category">'+options(labs,x.category)+'</select></label>'+field('price','التكلفة والعملة')+field('requirements','المتطلبات')+flag('priceApproved','اعتمدت التكلفة للنشر')+flag('requirementsApproved','اعتمدت المتطلبات للنشر'):field('target','مسار الصفحة أو رقم الشريحة')+'<label>التصنيف أو التخصص<input name="category" list="cats" value="'+esc(x.category)+'"><datalist id="cats">'+options(categories)+'</datalist></label>'+field('date','تاريخ النشر','date')+field('author','الكاتب أو المراجع')+field('link','رابط HTTPS أو /intro.mp4 للفيديو')+field('schedule','المواعيد')+field('summary','الملخص أو المؤهلات')
   if(b==='content'){
    content+='<div id="protocolFields" hidden>'+choose('protocolFor','الفحص',Object.entries(pages).filter(([k])=>/^(departments|radiology)\//.test(k)),x.target)+field('preparation','تعليمات التحضير المعتمدة')+field('duration','مدة الفحص المعتمدة')+field('aftercare','تعليمات ما بعد الفحص')+'</div>'
-   content+='<div id="doctorFields" hidden>'+choose('clinicId','العيادة المرتبطة',rows.filter(r=>r.type==='clinic').map(r=>[r.id,r.title+(r.approved?'':' (مسودة)')]),x.clinicId)+'</div>'
+   content+='<div id="doctorFields" hidden><fieldset><legend>أيام الاستقبال للبحث</legend>'+days.map((day,i)=>'<label><input type="checkbox" value="'+i+'" data-week '+(x.weekdays?.includes(i)?'checked':'')+'> '+day+'</label>').join('')+'</fieldset>'+choose('clinicId','العيادة المرتبطة',rows.filter(r=>r.type==='clinic').map(r=>[r.id,r.title+(r.approved?'':' (مسودة)')]),x.clinicId)+'</div>'
   }
-  content+=field('image','رابط الصورة','url')+'<label>المحتوى أو الخبرات والشروط<textarea name="text">'+esc(x.text)+'</textarea></label><label><input type="checkbox" name="approved" '+(x.approved?'checked':'')+'> معتمد للنشر العام</label>'
+  content+=field('image','صورة محلية مثل /sample.webp أو رابط HTTPS')+'<label>المحتوى أو الخبرات والشروط<textarea name="text">'+esc(x.text)+'</textarea></label><label><input type="checkbox" name="approved" '+(x.approved?'checked':'')+'> معتمد للنشر العام</label>'
  }else if(b==='users')content=field('id','اسم المستخدم','text',true)+field('pass','كلمة مرور جديدة من 14 حرفاً على الأقل','password',true)+'<label>الصلاحية<select name="role">'+Object.keys(permissions).filter(k=>k!=='super').map(k=>'<option value="'+k+'" '+(k===x.role?'selected':'')+'>'+roles[k]+'</option>').join('')+'</select></label>'
  else if(b==='results')content=field('id','رقم الملف أو الطلب','text',true)+'<label>التقرير PDF<input type="file" name="file" accept="application/pdf" required></label><label><input name="verified" type="checkbox" required> تحققت من الهوية ومطابقة التقرير. سيحل الملف محل السابق للرقم نفسه.</label>'
  $('#edit').innerHTML=content?'<form><div class="fields">'+content+'</div><button class="btn">حفظ</button><output></output></form>':''
  if(!content)return
  if(b==='content'){
   const form=$('#edit form'),kind=form.elements.namedItem('type')
+  const path=form.elements.namedItem('target')
+  path.insertAdjacentHTML('afterend','<datalist id="paths"><option value="/">الرئيسية</option>'+Object.entries(pages).filter(([k])=>k).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+'</datalist>')
+  path.setAttribute('list','paths')
   const refreshFields=()=>{
    const protocol=kind.value==='protocol',doctor=kind.value==='doctor'
    for(const [id,active] of [['protocolFields',protocol],['doctorFields',doctor]]){
@@ -92,7 +112,8 @@ function edit(x={}){
    }
    for(const n of ['target','category','author','date','summary','schedule','image','text','link','title']){
     const el=form.elements.namedItem(n)
-    el.disabled=protocol||doctor&&['category','target','date','author','link'].includes(n)
+    const fields={article:['title','category','date','summary','author','link','image','text'],seo:['title','target','summary'],page:['title','target','image','text','summary'],slide:['target','title','image','text'],social:['title','link'],map:['title','target'],stat:['title','text'],hours:['title','schedule'],contact:['title','target','text'],job:['title','summary','text','category','date','image']}
+    el.disabled=protocol||(fields[kind.value]&&!fields[kind.value].includes(n))||doctor&&['category','target','date','author','link'].includes(n)
     el.closest('label').hidden=el.disabled
    }
   }
@@ -102,6 +123,7 @@ function edit(x={}){
   e.preventDefault()
   try{
    const p=await values(e.target)
+   if(p.type==='doctor')p.weekdays=[...e.target.querySelectorAll('[data-week]:checked')].map(el=>Number(el.value))
    if(p.type==='protocol'){p.target=p.protocolFor;p.title=pages[p.target]}
    const result=await api('save',{b,id:x.id,...p})
    if(result.code)alert('رمز التسليم السري لمدة سبعة أيام، يظهر مرة واحدة فقط\n'+result.code)
@@ -110,11 +132,11 @@ function edit(x={}){
  }
 }
 function render(){
- const filtered=privateList()?rows:rows.filter(r=>JSON.stringify(r).toLowerCase().includes($('#q').value.toLowerCase()))
+ const filtered=privateList()?rows:rows.filter(r=>(!$('#content-type')?.value||r.type===$('#content-type').value)&&JSON.stringify(r).toLowerCase().includes($('#q').value.toLowerCase()))
  const size=privateList()?total:filtered.length,count=Math.max(1,Math.ceil(size/10)),offset=privateList()?0:page*10
  const stats=b==='survey'&&size?'<div class="metrics">'+ratings.map((name,i)=>'<div class="metric"><span>'+name+'</span><b>'+(scores[i]/size).toFixed(2)+'</b><meter min="0" max="5" value="'+scores[i]/size+'">'+name+'</meter></div>').join('')+'</div>':''
  $('#rows').innerHTML=stats+'<div class="actions">'+size+' سجل '+(b==='content'||b==='lab'?'<button id="export" class="outline">تصدير JSON</button>':'')+'</div>'+filtered.slice(offset,offset+10).map((r,i)=>
- '<section class="panel" data-index="'+i+'"><small>'+esc(r.id)+' • '+new Date(r.created).toLocaleString('ar')+'</small><p>'+Object.entries(r).filter(([k])=>!['id','created'].includes(k)).map(([k,v])=>esc(titles[k]||k)+' — '+esc(show(k,v))).join('<br>')+'</p><div class="actions">'+(r.status?'<select aria-label="الحالة">'+options(states,r.status)+'</select><button data-act="status">حفظ الحالة</button>':'')+(r.attached?'<button data-act="file">تنزيل المرفق</button>':'')+(['content','lab','users'].includes(b)?'<button data-act="edit">تعديل</button>':'')+(b!=='audit'?'<button data-act="delete">حذف</button>':'')+'</div></section>').join('')+'<div class="actions"><button id="prev" class="outline">السابق</button>'+(page+1)+' / '+count+'<button id="next" class="outline">التالي</button></div>'
+ '<section class="panel" data-index="'+i+'"><small>'+esc(r.id)+' • '+new Date(r.created).toLocaleString('ar')+'</small><p>'+Object.entries(r).filter(([k])=>!['id','created'].includes(k)).map(([k,v])=>esc(titles[k]||k)+' — '+esc(show(k,v))).join('<br>')+'</p><div class="actions">'+(r.status?'<select aria-label="الحالة">'+options(states,r.status)+'</select><button data-act="status">حفظ الحالة</button>':'')+(b==='alerts'?'<button data-act="retry">إعادة الإرسال</button>':'')+(r.attached?'<button data-act="file">تنزيل المرفق</button>':'')+(['content','lab','users'].includes(b)?'<button data-act="edit">تعديل</button>':'')+(b!=='audit'?'<button data-act="delete">حذف</button>':'')+'</div></section>').join('')+'<div class="actions"><button id="prev" class="outline">السابق</button>'+(page+1)+' / '+count+'<button id="next" class="outline">التالي</button></div>'
  if($('#export'))$('#export').onclick=()=>download(new Blob([JSON.stringify(filtered,null,2)]),'export.json')
  $('#next').onclick=()=>{if(page<count-1){page++;privateList()?load(true):render()}}
  $('#prev').onclick=()=>{if(page){page--;privateList()?load(true):render()}}

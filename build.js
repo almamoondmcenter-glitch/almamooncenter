@@ -1,4 +1,6 @@
 import {writeFileSync as write,readFileSync as read,mkdirSync,rmSync,copyFileSync as copy} from 'node:fs'
+import {coords,mapUrl} from './center.js'
+import {assets,images} from './gallery.js'
 import {render} from './views.js'
 import {name,address,pages,labPaths} from './routes.js'
 import {info} from './catalog.js'
@@ -8,15 +10,15 @@ const snapshot=process.argv.includes('--snapshot')
 const dest=snapshot?'':'dist/'
 const base=process.env.SITE_URL||process.env.URL
 const url=base?new URL(base).origin:''
-const modules=['routes.js','catalog.js','experience.js','directory.js','shared.js','client.js']
+const modules=['routes.js','center.js','catalog.js','experience.js','directory.js','shared.js','client.js']
 if(!snapshot){
  rmSync('dist',{force:true,recursive:true})
  mkdirSync('dist')
  mkdirSync('functions',{recursive:true})
- for(const item of ['logo.svg','style.css','ui.js','dashboard.js',...modules,...Array.from({length:4},(_,i)=>'photo'+i+'.webp')])copy(item,dest+item)
+ for(const item of ['brand.webp','intro.mp4','style.css','ui.js','dashboard.js',...modules,...assets])copy(item,dest+item)
  write('functions/api.mjs',"export {default} from '../api.js'\n")
 }else{
- const preview=modules.map(file=>read(file,'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
+ const preview=[...modules.slice(0,-1),'staff.js','editorial.js','releases.js','client.js'].map(file=>read(file,'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
  write('preview.js',`(()=>{const notice=document.createElement('div')
  notice.className='preview'
  notice.textContent='معاينة محلية • الإرسال والإدارة يتطلبان تشغيل الخادم'
@@ -30,10 +32,10 @@ for(const k of [...Object.keys(pages),'admin','404']){
  if(k&&k!=='404')redirects+='/'+k+' /'+file+' 200\n/'+k+'/ /'+file+' 200\n'
  const title=(pages[k]||'')+' | '+name
  const description=summaries[k]||labGuide[labPaths.indexOf(k)]?.[0]||info[k.split('/').at(-1)]?.[0]||title+'، '+address
- const schema={'@context':'https://schema.org','@type':['MedicalOrganization','LocalBusiness'],name,address,telephone:'+967780000254',...(url?{url}: {})}
+ const schema={'@context':'https://schema.org','@type':['MedicalOrganization','LocalBusiness'],name,address,geo:{'@type':'GeoCoordinates',latitude:coords[0],longitude:coords[1]},hasMap:mapUrl,openingHours:'Mo-Su 00:00-23:59',...(url?{logo:url+'/brand.webp'}:{}),telephone:'+967780000254',...(url?{url}: {})}
  const paths=['',...(k.includes('/')?[k.split('/')[0]]:[]),k]
  const trail={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:paths.map((path,i)=>({'@type':'ListItem',position:i+1,name:pages[path],item:url+'/'+path}))}
- const image=url+'/photo'+(k.startsWith('laboratory')?1:k==='clinics'?2:k==='about'?3:0)+'.webp'
+ const image=url+'/'+(images[k.split('/').at(-1)]||(k.startsWith('laboratory')?'sample':k==='about'?'photo3':'photo0'))+'.webp'
  const extra=`<meta property="og:title" content="${title}"><meta property="og:locale" content="ar_YE"><meta property="og:description" content="${description}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}">${url?'<meta property="og:image" content="'+image+'"><meta name="twitter:image" content="'+image+'"><meta property="og:url" content="'+url+'/'+k+'">':''}<script type="application/ld+json">${JSON.stringify(url&&k&&pages[k]?[schema,trail]:schema)}</script>`
  let html=render(k,url).replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="'+description+'">').replace('</head>',extra+'</head>')
  if(snapshot||!url||!(k in pages)||['results','track'].includes(k))html=html.replace('index,follow','noindex,nofollow')

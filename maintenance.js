@@ -14,7 +14,7 @@ if(action==='backup'){
  if(!Number.isSafeInteger(days)||days<1||days>36500)throw Error('Set RETENTION_DAYS')
  const cutoff=Date.now()-days*86400000
  await batch([
-  ["DELETE FROM records WHERE bucket NOT IN ('users','content','lab','audit','sessions') AND created<?",cutoff],
+  ["DELETE FROM records WHERE bucket NOT IN ('config','users','content','lab','audit','sessions') AND created<?",cutoff],
   ["DELETE FROM records WHERE bucket='sessions' AND created<?",Date.now()-3600000]
  ])
 }

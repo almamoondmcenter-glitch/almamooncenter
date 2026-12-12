@@ -3,6 +3,8 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 import {spawn} from 'node:child_process'
 import {randomBytes} from 'node:crypto'
 import {strict as assert} from 'node:assert'
+import {mkdirSync} from 'node:fs'
+mkdirSync('reports',{recursive:true})
 const pass=randomBytes(16).toString('hex')
 const server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'4187',DB_FILE:':memory:',LOCAL_ONLY:'1',NETLIFY:'',DATABASE_URL:'',DATA_KEY:randomBytes(32).toString('hex'),ADMIN_PASSWORD:pass,ADMIN_WEBHOOK:'',PATIENT_WEBHOOK:'',ADMIN_TOTP_SECRET:'',PDF_SCANNER_URL:''}})
 let browser
@@ -21,10 +23,11 @@ try{
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),k+' overflow '+width)
   }
   await visit('')
+  await p.screenshot({path:'reports/home-'+width+'.png',fullPage:true})
   await p.locator('.dot').nth(1).click()
   assert.ok(await p.locator('.hero article').nth(1).isVisible())
   await p.click('#search')
-  await p.fill('input[type=search]','MRI')
+  await p.fill('dialog[open] input[type=search]','MRI')
   await p.click('#matches a:visible')
   await p.click('[data-book="radiology/mri"]')
   assert.match(await p.inputValue('#book [name=exam]'),/MRI/)
@@ -38,6 +41,14 @@ try{
   await p.click('#request .btn')
   await p.getByText(/قيد المراجعة/).waitFor()
   for(const k of ['departments','laboratory','radiology','clinics','services','contact','results','complaints','home-visit','careers','survey','awareness','e-services','en'])await visit(k)
+  await visit('clinics')
+  await p.waitForSelector('.profile')
+  assert.equal(await p.locator('.profile').count(),29)
+  await p.fill('#doctor-query','الصيادي')
+  assert.equal(await p.locator('.profile').count(),1)
+  await p.click('.profile .btn')
+  assert.match(await p.inputValue('#book [name=doctor]'),/الصيادي/)
+  await p.screenshot({path:'reports/doctor-'+width+'.png'})
   await visit('admin')
   await p.fill('[name=user]','admin')
   await p.fill('[name=pass]',pass)

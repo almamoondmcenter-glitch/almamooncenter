@@ -1,21 +1,29 @@
+import {noticesForVisitors} from './releases.js'
+import {scheduleProblem} from './center.js'
+import {notices,dispatch,deliver} from './notifications.js'
+import {staff} from './staff.js'
+import {drafts} from './editorial.js'
+import {assets} from './gallery.js'
 import {publish} from './directory.js'
 import {labs,pages} from './routes.js'
 import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto'
 import {check,pdf,digits,verifyOtp} from './security.js'
-import {saveRequest,batch,backup,sql,get,put,list,remove,allow,hash} from './store.js'
+import {updateRequest,saveRequest,batch,backup,sql,get,put,list,remove,allow,hash} from './store.js'
 import {forms,permissions,types,states,days} from './catalog.js'
 const env=process.env
 const token=(n=16)=>randomBytes(n).toString('hex')
 const equal=(a,b)=>timingSafeEqual(Buffer.from(hash(a)),Buffer.from(hash(b)))
 const clean=(s,max=150)=>{check(typeof s==='string'&&s.trim()&&s.length<=max);return s.trim()}
-async function notify(key,data){
- if(!env[key]?.startsWith('https://'))return
- try{const res=await fetch(env[key],{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(2500)})
- if(!res.ok)throw Error()}catch{console.warn('Notification failed',key)}
-}
 const audit=(user,action,b,id)=>put('audit',token(),{user,action,b,idRef:id})
 const allowed=(role,b)=>permissions[role]?.some(p=>p==='*'||p===b||p==='requests'&&['booking','home-visit','request-report'].includes(b))
 const kinds=Object.keys(forms).filter(k=>!['track','results'].includes(k))
+async function seedStaff(){
+ if(await get('config','staff-v4'))return
+ const existing=new Set((await list('content')).map(x=>x.id))
+ const rows=[...staff,...noticesForVisitors].filter(x=>!existing.has(x.id)).map(({id,...v})=>['content',id,v])
+ try{await saveRequest([['config','staff-v4',{version:4}],...rows])}
+ catch(e){if(!await get('config','staff-v4'))throw e}
+}
 const publicContent=async()=>publish([...(await list('content')),...(await list('lab'))])
 export default async function handler(req,ctx={}){
  const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
@@ -31,6 +39,7 @@ export default async function handler(req,ctx={}){
   if(a==='client-settings')return reply({otp:!!env.ADMIN_TOTP_SECRET})
   const ip=ctx.ip||'local'
   check(await allow(ip+':all',350),'طلبات كثيرة، حاول لاحقاً')
+  if(a==='public'||a==='booking'||b==='content')await seedStaff()
   if(a==='public')return reply(await publicContent())
   if(['login','track','results','request-report'].includes(a))check(await allow(ip+':auth',24),'حاول بعد عشر دقائق')
   const cookie=req.headers.get('cookie')?.match(/(?:^|; *)sid=([a-f0-9]{64})\b/)?.[1]
@@ -79,16 +88,19 @@ export default async function handler(req,ctx={}){
    check(p.consent===true,'الموافقة مطلوبة')
    if(a==='booking'&&data.doctor){
     const approved=await publicContent()
-    check(approved.some(x=>x.type==='doctor'&&x.title===data.doctor&&x.category===data.exam)&&data.department===pages.clinics,'يرجى اختيار طبيب متاح من العيادة المحددة')
+    const person=approved.find(x=>x.type==='doctor'&&x.title===data.doctor&&x.category===data.exam)
+    check(person&&data.department===pages.clinics,'يرجى اختيار طبيب متاح من العيادة المحددة')
+    const problem=scheduleProblem(person,data.date,data.time)
+    check(!problem,problem)
    }
    if(a==='careers')check((await publicContent()).some(x=>x.type==='job'&&x.title===data.job),'الوظيفة غير متاحة')
    const ref=token(8).toUpperCase(),code=token(10)
    const {file,cv,...fields}=data
    const entries=[[a,ref,{...fields,attached:!!(file||cv),status:states[0],consent:true}],['tracking',ref,{kind:a,digest:hash(code)}]]
    if(file||cv)entries.push(['files',ref,{file:file||cv,kind:a}])
-   await saveRequest(entries)
-   await notify('ADMIN_WEBHOOK',{kind:a,ref})
-   if(data.phone)await notify('PATIENT_WEBHOOK',{phone:data.phone,ref,status:states[0]})
+   const outgoing=notices(a,ref,entries[0][2])
+   await saveRequest([...entries,...outgoing])
+   await deliver(outgoing)
    return reply({ref,code})
   }
   const session=sid&&await get('sessions',sid)
@@ -114,8 +126,18 @@ export default async function handler(req,ctx={}){
    await audit(user,'overview','system','')
    return reply(overview)
   }
-  if(![...kinds,'content','lab','users','results','audit'].includes(b)||!allowed(role,b))return reply({error:'لا تملك الصلاحية'},403)
+  if(![...kinds,'content','lab','users','results','audit','alerts'].includes(b)||!allowed(role,b))return reply({error:'لا تملك الصلاحية'},403)
   await audit(user,a,b,id||'')
+  if(a==='retry'&&b==='alerts'){
+   check(await dispatch(clean(id)),'لم يصل تأكيد من مزود الإرسال. تحقق من الإعدادات ثم أعد المحاولة.')
+   return reply({ok:true})
+  }
+  if(a==='import-drafts'&&b==='content'){
+   const ids=new Set((await list('content')).map(x=>x.id))
+   const fresh=drafts.filter(x=>!ids.has(x.id))
+   if(fresh.length)await saveRequest(fresh.map(({id,...value})=>[b,id,value]))
+   return reply({count:fresh.length})
+  }
   if(a==='page'&&b!=='content'&&b!=='lab'){
    const n=Number(p.page),q=String(p.query||'').trim().toLowerCase()
    check(Number.isSafeInteger(n)&&n>=0&&n<=1000000&&q.length<=150)
@@ -141,7 +163,7 @@ export default async function handler(req,ctx={}){
    }
    return reply({rows,total,scores})
   }
-  if(a==='list'){
+  if(a==='list'&&['content','lab','users',...kinds,'audit','results'].includes(b)){
    const rows=(b==='results'?await sql('SELECT id,created FROM records WHERE bucket=? ORDER BY created DESC',b):await list(b)).map(({file,salt,digest,...r})=>r)
    return reply(rows)
   }
@@ -151,7 +173,13 @@ export default async function handler(req,ctx={}){
    for(const k of ['category','text','summary','image','link','author','date','price','requirements','schedule','target','preparation','duration','aftercare','clinicId']){
     if(p[k])row[k]=clean(p[k],k==='text'?20000:500)
    }
-   for(const k of ['image','link'])if(row[k])check(/^https:\/\//.test(row[k]),'الرابط يجب أن يبدأ بـ https://')
+   for(const k of ['image','link'])if(row[k]&&!(k==='link'&&row.type==='video'&&row.link==='/intro.mp4')&&!(k==='image'&&assets.includes(row[k].slice(1))&&row[k].startsWith('/')))check(/^https:\/\//.test(row[k]),'الرابط يجب أن يبدأ بـ https://')
+   if(row.type==='article'&&row.approved){
+    check(row.text&&row.image&&row.summary&&row.category,'أدخل محتوى المقال والصورة والملخص والتصنيف قبل النشر')
+    row.date||=new Date(Date.now()+10800000).toISOString().slice(0,10)
+   }
+   if(row.type==='slide')check(/^[1-4]$/.test(row.target||''),'رقم الشريحة من 1 إلى 4')
+   if(row.type==='seo'||row.type==='page')check(row.target==='/'||Object.hasOwn(pages,row.target),'اختر مسار صفحة صحيحاً')
    if(row.type==='lab'){
     check(labs.includes(row.category))
     row.priceApproved=p.priceApproved===true
@@ -167,6 +195,11 @@ export default async function handler(req,ctx={}){
     const clinic=row.clinicId&&await get('content',row.clinicId)
     check(clinic?.type==='clinic'&&(!row.approved||clinic.approved),'اربط الطبيب بعيادة معتمدة قبل النشر')
     row.category=clinic.title
+    const weekdays=p.weekdays??(id?(await get('content',id))?.weekdays:[])
+    check(!weekdays||Array.isArray(weekdays)&&weekdays.every(d=>Number.isInteger(d)&&d>=0&&d<=6))
+    row.weekdays=weekdays||[]
+    const original=staff.find(x=>x.id===id)
+    if(original?.window&&original.schedule===row.schedule&&String(row.weekdays)===String(original.weekdays))row.window=original.window
    }
    if(row.type==='clinic'&&row.approved)check(row.text||row.summary,'أدخل تعريف العيادة قبل النشر')
    if(row.type==='hours')check(days.includes(row.title),'اكتب اسم اليوم في العنوان')
@@ -189,11 +222,17 @@ export default async function handler(req,ctx={}){
   }else if(a==='status'&&kinds.includes(b)){
    const row=await get(b,clean(id))
    check(row&&states.includes(p.status))
-   await put(b,id,{...row,status:p.status})
-   if(row.phone)await notify('PATIENT_WEBHOOK',{phone:row.phone,ref:id,status:p.status})
+   if(row.status===p.status)return reply({ok:true})
+   const next={...row,status:p.status}
+   const outgoing=notices(b,id,next,false)
+   await updateRequest(b,id,next,outgoing)
+   await deliver(outgoing)
   }else if(a==='delete'&&b!=='audit'){
    const keys=[b]
-   if(kinds.includes(b)&&(await get('tracking',id))?.kind===b)keys.push('tracking','files')
+   if(kinds.includes(b)&&(await get('tracking',id))?.kind===b){
+    keys.push('tracking','files')
+    for(const alert of await list('alerts'))if(alert.ref===id)await remove('alerts',alert.id)
+   }
    await batch(keys.map(key=>['DELETE FROM records WHERE bucket=? AND id=?',key,clean(id)]))
   }else check(false)
   return reply({ok:true})

@@ -1,3 +1,4 @@
+import {locationBlock,scheduleProblem,normalizeName} from './center.js'
 import {summaries} from './experience.js'
 import {selection,labPath} from './directory.js'
 import {pages,labs,departments,scans,groups} from './routes.js'
@@ -9,15 +10,17 @@ let records=[]
 const of=t=>records.filter(r=>r.type===t)
 const names=t=>of(t).map(r=>r.title)
 const date=()=>new Date(Date.now()+10800000).toISOString().slice(0,10)
-const image=r=>r.image?'<img loading="lazy" alt="'+esc(r.title)+'" src="'+esc(r.image)+'">':''
-const card=r=>`<article class="panel">${image(r)}${r.type==='video'&&/\.(mp4|webm)(\?|$)/i.test(r.link||'')?'<video controls playsinline preload="none" aria-label="'+esc(r.title)+'" src="'+esc(r.link)+'"></video>':''}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
+const image=r=>r.image?'<img loading="lazy" alt="'+esc(r.title)+'" src="'+esc(preview?r.image.replace(/^\//,''):r.image)+'">':''
+const mediaPath=r=>r.link==='/intro.mp4'&&preview?'intro.mp4':esc(r.link)
+const card=r=>`<article class="panel">${image(r)}${r.type==='video'&&/\.(mp4|webm)(\?|$)/i.test(r.link||'')?'<video controls playsinline preload="none" aria-label="'+esc(r.title)+'" src="'+mediaPath(r)+'"></video>':''}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
  ${r.price?'<p>التكلفة '+esc(r.price)+'</p>':''}${r.requirements?'<p>المتطلبات '+esc(r.requirements)+'</p>':''}
- ${r.link?'<a rel="noopener noreferrer" href="'+esc(r.link)+'">فتح الرابط ↗</a>':''}
+ ${r.link?'<a rel="noopener noreferrer" href="'+mediaPath(r)+'">'+(r.type==='article'?'المصدر الطبي':'فتح الرابط')+' ↗</a>':''}
  ${['doctor','clinic','lab','department','scan'].includes(r.type)?'<button class="btn" data-item="'+esc(r.id)+'">حجز موعد</button>':''}
- ${r.type==='article'?'<button class="outline" data-share="'+esc(r.id)+'">مشاركة</button>':''}</article>`
+ ${r.type==='article'&&!preview?'<button class="outline" data-share="'+esc(r.id)+'">مشاركة</button>':''}</article>`
 function makeForm(root,k,selected='',item){
  if(k==='careers'&&!names('job').length){root.textContent=preview?'تظهر الوظائف المنشورة ونموذج التقديم بعد الاتصال بالخادم.':'لا توجد وظائف منشورة حالياً. عند فتح التقديم ستظهر شروط الوظيفة ونموذج إرسال السيرة الذاتية هنا.';return}
  const preset=selection(selected,item)
+ if(selected==='clinics'||selected==='laboratory'||selected==='radiology')preset.exam=''
  const lists={department:[...Object.values(departments),'العيادات الطبية',...names('department')],doctor:names('doctor'),type:['شكوى','اقتراح'],job:names('job')}
  function field(key){
   const n=key.replace('?',''),opt=key.endsWith('?'),req=opt?'':'required'
@@ -28,8 +31,9 @@ function makeForm(root,k,selected='',item){
   if(/^r\d$/.test(n))return '<fieldset><legend>'+labels[n]+'</legend><div class="rating">'+[1,2,3,4,5].map(v=>'<label><input type="radio" required name="'+n+'" value="'+v+'"><span>'+v+'</span></label>').join('')+'</div></fieldset>'
   return `<label>${labels[n]}${opt?' (اختياري)':''}${choices?`<select name="${n}" ${req}><option value="">اختر</option>${options(choices,current)}</select>`:['notes','message'].includes(n)?`<textarea name="${n}" maxlength="2000" ${req}></textarea>`:`<input name="${n}" type="${type}" ${req} maxlength="200" ${type==='file'?'accept="application/pdf"':type==='date'?'min="'+date()+'"':'value="'+esc(current)+'"'}>`}</label>`
  }
+ const bookingFields=k==='booking'?'<fieldset class="appointment"><legend>١ • الخدمة والموعد</legend><div class="fields">'+['department','exam','doctor?','kind','date','time'].map(field).join('')+'</div><div class="choices"></div></fieldset><fieldset class="appointment"><legend>٢ • معلومات التواصل</legend><div class="fields">'+['full','phone','notes?'].map(field).join('')+'</div></fieldset>':''
  const lookup=['track','results'].includes(k)
- root.innerHTML=`<form autocomplete="off"><strong>${pages[k]}</strong><p>${summaries[k]||''}</p><p>${lookup?'أدخل الرقم والرمز الخاصين بالخدمة.':k==='request-report'?'استخدم رقم الملف ورمز النتيجة الذي سلّمه لك المركز.':k==='survey'?'قيّم كل بند من 1 (ضعيف) إلى 5 (ممتاز).':['booking','home-visit'].includes(k)?'يخضع الطلب لمراجعة الإدارة والتأكد من توفر الخدمة.':''}</p><div class="fields">${forms[k].split(' ').map(field).join('')}</div><input name="website" hidden tabindex="-1" autocomplete="off">
+ root.innerHTML=`<form autocomplete="off"><strong>${pages[k]}</strong><p>${summaries[k]||''}</p><p>${lookup?'أدخل الرقم والرمز الخاصين بالخدمة.':k==='request-report'?'استخدم رقم الملف ورمز النتيجة الذي سلّمه لك المركز.':k==='survey'?'قيّم كل بند من 1 (ضعيف) إلى 5 (ممتاز).':['booking','home-visit'].includes(k)?'يخضع الطلب لمراجعة الإدارة والتأكد من توفر الخدمة.':''}</p>${bookingFields||'<div class="fields">'+forms[k].split(' ').map(field).join('')+'</div>'}<input name="website" hidden tabindex="-1" autocomplete="off">
  ${lookup?'':'<label><input type="checkbox" required name="consent"> أوافق على <a href="/privacy" target="_blank">سياسة الخصوصية</a></label>'}
  <button class="btn">${k==='results'?'تحميل التقرير':lookup?'متابعة':'إرسال'}</button><output role="status"></output></form>`
  if(k==='home-visit'&&!preview&&navigator.geolocation){
@@ -46,17 +50,36 @@ function makeForm(root,k,selected='',item){
   const hints=document.createElement('datalist')
   hints.id=root.id==='request'?'pageHints':'modalHints'
   exam.setAttribute('list',hints.id);form.append(hints)
+  const slot=form.elements.namedItem('date'),clock=form.elements.namedItem('time')
+  const guidance=document.createElement('p')
+  guidance.className='schedule-note';guidance.setAttribute('role','status')
+  slot.closest('fieldset').append(guidance)
+  function showTime(){
+   const chosen=of('doctor').find(x=>doctor?.value===x.title&&exam.value===x.category)
+   const conflict=scheduleProblem(chosen,slot.value,clock.value)
+   guidance.hidden=!chosen
+   guidance.textContent=chosen?(chosen.schedule||'يرجى التأكد من المواعيد هاتفياً')+(conflict?' • '+conflict:!chosen.weekdays?.length?' • يرجى تأكيد الأيام مع المركز.':''):''
+   guidance.classList.toggle('conflict',Boolean(conflict))
+   slot.setCustomValidity(scheduleProblem(chosen,slot.value,''))
+   clock.setCustomValidity(conflict)
+  }
+  slot.oninput=clock.oninput=slot.onchange=clock.onchange=showTime
+  if(doctor)doctor.onchange=showTime
   function refreshDoctors(){
    if(!doctor)return
    const doctors=of('doctor').filter(x=>x.category===exam.value&&department.value===pages.clinics)
    const selectedName=doctor.value
    doctor.innerHTML='<option value="">اختر</option>'+options(doctors.map(x=>x.title),selectedName)
-   doctor.disabled=!doctors.length;doctor.closest('label').hidden=doctor.disabled
+   doctor.disabled=!doctors.length;doctor.closest('label').hidden=doctor.disabled;showTime()
   }
   function refreshChoices(){
    const dep=department.value
    const list=dep===pages.clinics?names('clinic'):dep===pages.laboratory?[...labs,...names('lab')]:dep===pages.radiology?[...Object.values(scans),...names('scan')]:[dep]
    hints.innerHTML=options(list)
+   const box=form.querySelector('.choices')
+   const choices=[...new Set(list.filter(Boolean))]
+   box.innerHTML=choices.length>1?'<small>اختيار سريع للفحص أو التخصص</small>'+choices.map(x=>'<button type="button" class="chip" aria-pressed="'+(x===exam.value)+'">'+esc(x)+'</button>').join(''):''
+   box.querySelectorAll('button').forEach(el=>el.onclick=()=>{exam.value=el.textContent;exam.dispatchEvent(new Event('input'))})
    refreshDoctors()
   }
   department.onchange=()=>{
@@ -64,12 +87,15 @@ function makeForm(root,k,selected='',item){
    kind.value=department.value===pages.clinics?'موعد عيادة':department.value===pages.laboratory?'تحليل مخبري':'موعد فحص'
    refreshChoices()
   }
-  exam.oninput=refreshDoctors
+  exam.oninput=()=>{
+   refreshDoctors()
+   form.querySelectorAll('.chip').forEach(el=>el.setAttribute('aria-pressed',el.textContent===exam.value))
+  }
   refreshChoices()
  }
  if(preview){
   form.querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=true)
-  form.querySelector('button').textContent='للمعاينة فقط'
+  form.querySelector('button.btn').textContent='للمعاينة فقط'
   form.onsubmit=e=>e.preventDefault()
   const privacy=form.querySelector('a');if(privacy)privacy.href='privacy.html'
   out.textContent='شغّل الخادم لتفعيل الإرسال.'
@@ -98,16 +124,25 @@ function display(){
  let items=page===''?of('stat'):type?of(type):[]
  if(page==='clinics'){
   items=[]
-  if(of('clinic').length){
-   $('#roster').innerHTML='<h2>التخصصات ومواعيد الأطباء</h2><label class="lookup">اختر العيادة<select id="specialty"><option value="">جميع التخصصات</option>'+of('clinic').map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title)+'</option>').join('')+'</select></label><div id="team"></div>'
-   const renderRoster=()=>{
-    $('#team').innerHTML=of('clinic').filter(c=>!$('#specialty').value||c.id===$('#specialty').value).map(c=>{
-     const doctors=of('doctor').filter(d=>d.clinicId===c.id)
-     return '<section>'+card(c)+(doctors.length?'<h3>أطباء العيادة</h3><div class="grid">'+doctors.map(d=>'<article class="panel">'+image(d)+'<h3>'+esc(d.title)+'</h3>'+[['المؤهلات',d.summary],['الخبرة',d.text],['أوقات الاستقبال',d.schedule]].filter(([,v])=>v).map(([t,v])=>'<strong>'+t+'</strong><p>'+esc(v)+'</p>').join('')+'<button class="btn" data-item="'+esc(d.id)+'">احجز مع الطبيب</button></article>').join('')+'</div>':'<p>تواصل مع المركز لمعرفة مواعيد استقبال هذه العيادة.</p>')+'</section>'
-    }).join('')
-   }
-   $('#specialty').onchange=renderRoster;renderRoster()
+  const clinics=of('clinic').sort((a,b)=>a.title.localeCompare(b.title,'ar'))
+  const doctors=of('doctor').sort((a,b)=>a.id.localeCompare(b.id))
+  const roster=$('#roster')
+  roster.innerHTML='<div class="directory-filters"><label>اسم الطبيب أو التخصص<input id="doctor-query" type="search" placeholder="ابحث في دليل الأطباء"></label><label>التخصص<select id="specialty"><option value="">جميع التخصصات</option>'+clinics.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title)+'</option>').join('')+'</select></label><label>يوم الاستقبال<select id="weekday"><option value="">جميع الأيام</option>'+days.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')+'<option value="unknown">أيام غير محددة</option></select></label><button class="outline" id="clear-directory">عرض الكل</button></div><p role="status" id="matches-count"></p><div id="clinic-about"></div><div class="doctor-grid" id="team"></div>'
+  function renderRoster(){
+   const query=normalizeName($('#doctor-query').value),day=$('#weekday').value
+   const selected=clinics.find(x=>x.id===$('#specialty').value)
+   $('#clinic-about').innerHTML=selected?card(selected):''
+   const visible=doctors.filter(d=>(!selected||d.clinicId===selected.id)&&normalizeName(d.title+d.summary+d.category).includes(query)&&(!day||(day==='unknown'?!d.weekdays?.length:d.weekdays?.includes(+day))))
+   $('#matches-count').textContent=visible.length?'عدد الأطباء المعروضين '+visible.length+' من '+doctors.length:'لا توجد نتائج مطابقة. عدّل البحث أو تواصل مع خدمة العملاء.'
+   $('#team').innerHTML=visible.map(d=>{
+    const initials=d.title.replace(/^د\.\s*/,'').split(/\s+/).slice(0,2).map(x=>x[0]).join(' ')
+    return '<article class="profile" id="profile-'+esc(d.id)+'"><div class="profile-header">'+(image(d)||'<div class="monogram" aria-hidden="true">'+esc(initials)+'</div>')+'<div><small>'+esc(d.category)+'</small><h2>'+esc(d.title)+'</h2></div></div><p>'+esc(d.summary||d.category)+'</p>'+(d.text?'<p>'+esc(d.text)+'</p>':'')+'<div class="timing"><b>مواعيد الاستقبال</b><p>'+esc(d.schedule||'للاستعلام تواصل مع المركز')+'</p>'+(!d.weekdays?.length?'<small>يرجى تأكيد أيام الاستقبال هاتفياً.</small>':'')+'</div><button class="btn" data-item="'+esc(d.id)+'">احجز مع الطبيب ←</button></article>'
+   }).join('')
   }
+  $('#specialty').onchange=$('#weekday').onchange=$('#doctor-query').oninput=renderRoster
+  $('#clear-directory').onclick=()=>{for(const k of ['#specialty','#weekday','#doctor-query'])$(k).value='';renderRoster()}
+  renderRoster()
+  if(location.hash.startsWith('#profile-'))document.getElementById(location.hash.slice(1))?.scrollIntoView()
  }
  const protocol=of('protocol').find(x=>x.target===page)
  if(protocol){
@@ -119,7 +154,11 @@ function display(){
  const custom=of('page').find(x=>x.target===(page||'/'))
  if(custom){
   if(['quality-policy','terms','privacy','cookies','about','vision-mission'].includes(page))$('#baseline').hidden=true
-  dynamic.insertAdjacentHTML('beforebegin',card(custom))
+  else if(page.includes('/')&&$('.detail section')&&custom.text){
+   $('.detail section').querySelector('p').textContent=custom.text
+   if(custom.image&&$('.reserve img'))$('.reserve img').src=custom.image
+  }
+  if(!page.includes('/')||!$('.detail section')||!custom.text)dynamic.insertAdjacentHTML('beforebegin',card(custom))
  }
  const seo=of('seo').find(x=>x.target===(page||'/'))
  if(seo){document.title=seo.title;$('meta[name=description]').content=seo.summary||seo.title}
@@ -128,7 +167,7 @@ function display(){
   $('#filters').innerHTML='<div class="fields"><label>البحث<input id="term"></label><label>التصنيف<select id="cat"><option value="">الكل</option>'+options(cats)+'</select></label><label>تاريخ النشر<input id="when" type="date"></label></div>'
   const filter=()=>{
    const filtered=items.filter(x=>(x.title+' '+x.text).includes($('#term').value)&&(!$('#cat').value||x.category===$('#cat').value)&&(!$('#when').value||x.date===$('#when').value)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))
-   dynamic.innerHTML=filtered.length?filtered.map(x=>'<section id="post-'+esc(x.id)+'">'+card(x)+(type==='article'&&filtered.some(y=>y.id!==x.id&&y.category===x.category)?'مقالات ذات صلة '+filtered.filter(y=>y.id!==x.id&&y.category===x.category).slice(0,3).map(y=>'<a href="#post-'+esc(y.id)+'">'+esc(y.title)+'</a>').join(' • '):'')+'</section>').join(''):'<p>لا توجد مواد مطابقة منشورة حالياً.</p>'
+   dynamic.innerHTML=filtered.length?filtered.map(x=>'<section id="post-'+esc(x.id)+'">'+card(x)+(type==='article'&&filtered.some(y=>y.id!==x.id&&y.category===x.category)?'مقالات ذات صلة '+filtered.filter(y=>y.id!==x.id&&y.category===x.category).slice(0,3).map(y=>'<a href="#post-'+esc(y.id)+'">'+esc(y.title)+'</a>').join(' • '):'')+'</section>').join(''):'<div class="panel"><h2>لا توجد مواد مطابقة حالياً</h2><p>يمكنك تصفح دليل الخدمات الطبية أو العودة إلى أحدث إعلانات المركز.</p><div class="actions"><a class="outline" href="'+(preview?'services.html':'/services')+'">دليل الخدمات</a><a class="outline" href="'+(preview?'media.html':'/media')+'">أخبار المركز</a></div></div>'
   }
   $('#filters').oninput=filter;filter()
   if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()
@@ -153,25 +192,31 @@ function display(){
   for(const el of dynamic.querySelectorAll('.panel'))el.dataset.find=''
   $('#finder').dispatchEvent(new Event('input'))
  }
+ const customAddress=of('contact').find(r=>r.target==='address'&&r.text)
+ if(customAddress)for(const el of document.querySelectorAll('a[href="/contact"],#baseline>h2'))if(el.textContent.includes('جولة تعز'))el.textContent=customAddress.text
  if(page==='contact'){
   days.forEach((d,i)=>{const r=of('hours').find(x=>x.title===d);if(r)$('[data-day="'+i+'"]').textContent=r.schedule||r.text})
-  of('map').slice(0,1).forEach(x=>{
-   const [lat,lon]=x.target.split(',').map(Number)
-   const bbox=[lon-.008,lat-.006,lon+.008,lat+.006].join(',')
-   dynamic.insertAdjacentHTML('beforeend','<iframe title="موقع المركز" loading="lazy" width="100%" height="370" src="https://www.openstreetmap.org/export/embed.html?bbox='+bbox+'&amp;marker='+lat+','+lon+'"></iframe><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination='+lat+','+lon+'">الاتجاهات ↗</a>')
-  })
+  const pin=of('map')[0]
+  if(pin)$('#mapBox').innerHTML=locationBlock(pin.target.split(',').map(Number))
  }
+ if(of('hours').length)document.querySelectorAll('[data-hours]').forEach(el=>el.innerHTML='<a href="/contact">عرض أوقات الدوام</a>')
  if(!page)of('slide').forEach(x=>{
   const a=document.querySelectorAll('.hero article')[Number(x.target)-1]
   if(a){a.querySelector('.hero-title').textContent=x.title;a.querySelector('p').textContent=x.text||'';if(x.image)a.querySelector('img').src=x.image}
  })
  for(const el of [$('#social'),$('#top-social')])if(el)for(const x of of('social'))if(x.link)el.insertAdjacentHTML('beforeend','<a rel="noopener" href="'+esc(x.link)+'">'+esc(x.title)+'</a>')
+ if(page===''&&$('#home-news')){
+  const news=[...of('article'),...of('news')].sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).slice(0,3)
+  if(news.length)$('#home-news').innerHTML='<h2>أحدث المقالات والأخبار</h2><div class="grid">'+news.map(x=>'<a class="panel" href="'+(preview?'':'/')+(x.type==='article'?'awareness':'media')+(preview?'.html':'')+'#post-'+esc(x.id)+'">'+image(x)+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.summary)+'</p></a>').join('')+'</div>'
+ }
+ if(preview)return
  for(const x of records){
   const path=({lab:'laboratory',doctor:'clinics',clinic:'clinics',article:'awareness',news:'media',job:'careers',video:'videos',conference:'conferences',scan:'radiology',department:'departments'})[x.type]
-  if(path)$('#matches').insertAdjacentHTML('beforeend','<a href="/'+path+(['article','news','conference','video'].includes(x.type)?'#post-'+esc(x.id):'')+'">'+esc(x.title)+'</a>')
+  if(path)$('#matches').insertAdjacentHTML('beforeend','<a href="/'+path+(x.type==='doctor'?'#profile-'+esc(x.id):['article','news','conference','video'].includes(x.type)?'#post-'+esc(x.id):'')+'">'+esc(x.title)+'</a>')
  }
 }
 async function init(){
+ if(preview)records=[...staff,...noticesForVisitors]
  if(page==='admin'){
   if(preview){$('#console').textContent='لوحة الإدارة متاحة على المسار /admin بعد تشغيل الخادم.';return}
   await import('./dashboard.js');return
@@ -192,10 +237,15 @@ async function init(){
  })
  if($('#request'))makeForm($('#request'),page)
  if(preview){
-  if($('#filters'))$('#dynamic').textContent='يُعرض المحتوى المنشور عند الاتصال بالخادم.'
+  if(['clinics','videos','media','archive',''].includes(page))display()
+  else if(page==='awareness'){
+   records=drafts.map(x=>({...x,summary:'مسودة للمراجعة • '+x.summary}))
+   display()
+  }else if($('#filters'))$('#dynamic').textContent='يُعرض المحتوى المنشور عند الاتصال بالخادم.'
   return
  }
  try{records=await api('public')}catch{
+  if(page==='clinics')$('#roster').textContent='تعذر تحميل دليل الأطباء.'
   if($('#filters')||page==='careers'||page==='clinics'||page==='laboratory')$('#dynamic').innerHTML='<p role="alert">تعذر تحميل البيانات المحدثة. <a href="/contact">تواصل مع المركز</a></p>'
   return
  }
