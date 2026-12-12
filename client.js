@@ -123,8 +123,8 @@ function display(){
  const dynamic=$('#dynamic')
  if(!dynamic)return
  if(page==='admin')return
- const type=({awareness:'article',archive:'news',media:'news',conferences:'conference',videos:'video',careers:'job',clinics:'clinic',departments:'department',radiology:'scan',contact:'contact',about:'stat'})[page]
- let items=page===''?of('stat'):type?of(type):[]
+ const type=({packages:'package',studies:'study',awareness:'article',archive:'news',media:'news',conferences:'conference',videos:'video',careers:'job',clinics:'clinic',departments:'department',radiology:'scan',contact:'contact',about:'stat'})[page]
+ let items=page===''?of('stat').filter(x=>x.title!=='عدد الزوار'):type?of(type):[]
  if(page==='clinics'){
   items=[]
   const clinics=of('clinic').sort((a,b)=>a.title.localeCompare(b.title,'ar'))
@@ -144,7 +144,10 @@ function display(){
   }
   $('#specialty').onchange=$('#weekday').onchange=$('#doctor-query').oninput=renderRoster
   $('#clear-directory').onclick=()=>{for(const k of ['#specialty','#weekday','#doctor-query'])$(k).value='';renderRoster()}
+  const requested=clinics.find(c=>'#clinic-'+encodeURIComponent(c.title)===location.hash)
+  if(requested)$('#specialty').value=requested.id
   renderRoster()
+  if(requested)roster.scrollIntoView()
   if(location.hash.startsWith('#profile-'))document.getElementById(location.hash.slice(1))?.scrollIntoView()
  }
  const protocol=of('protocol').find(x=>x.target===page)
@@ -207,6 +210,26 @@ function display(){
   const a=document.querySelectorAll('.hero article')[Number(x.target)-1]
   if(a){a.querySelector('.hero-title').textContent=x.title;a.querySelector('p').textContent=x.text||'';if(x.image)a.querySelector('img').src=x.image}
  })
+ if(['packages','studies'].includes(page)&&items.length)$('#notice6').hidden=true
+ const stripItem=x=>'<a rel="noopener" href="'+(x.link?esc(x.link):(preview?'contact.html':'/contact'))+'">'+image(x)+esc(x.title)+'</a>'
+ for(const [id,type] of [['insurer','insurer'],['certificate','certificate'],['paylinks','payment']]){
+  const row=$('#'+id)
+  if(row&&of(type).length){
+   row.innerHTML=of(type).map(stripItem).join('')
+   const caption=$('[data-caption="'+id+'"]')
+   if(caption)caption.hidden=true
+  }
+ }
+ const whatsapp=of('social').find(x=>/^https:\/\/(wa\.me|api\.whatsapp\.com|www\.whatsapp\.com)\//i.test(x.link))
+ if(whatsapp)document.body.insertAdjacentHTML('beforeend','<a class="wa6" rel="noopener" href="'+esc(whatsapp.link)+'">واتساب</a>')
+ if(!page){
+  const pin=of('map')[0]
+  if(pin&&$('#mapBox'))$('#mapBox').innerHTML=locationBlock(pin.target.split(',').map(Number))
+  const visit=of('stat').find(x=>x.title==='عدد الزوار')
+  if(visit&&$('#visits6'))$('#visits6').innerHTML='<b>'+esc(visit.text)+'</b>عدد الزوار'
+  const times=document.querySelectorAll('.stack6 details>div')
+  days.forEach((day,i)=>{const row=of('hours').find(x=>x.title===day);if(row&&times[i])times[i].textContent=day+' · '+(row.schedule||row.text)})
+ }
  for(const el of [$('#social'),$('#top-social')])if(el)for(const x of of('social'))if(x.link)el.insertAdjacentHTML('beforeend','<a rel="noopener" href="'+esc(x.link)+'">'+esc(x.title)+'</a>')
  if(page===''&&$('#home-news')){
   const news=[...of('article'),...of('news')].sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).slice(0,3)

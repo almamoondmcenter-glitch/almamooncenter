@@ -43,6 +43,10 @@
 /archive/ /archive.html 200
 /conferences /conferences.html 200
 /conferences/ /conferences.html 200
+/packages /packages.html 200
+/packages/ /packages.html 200
+/studies /studies.html 200
+/studies/ /studies.html 200
 /awareness /awareness.html 200
 /awareness/ /awareness.html 200
 /contact /contact.html 200

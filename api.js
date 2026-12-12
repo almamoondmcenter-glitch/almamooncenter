@@ -178,7 +178,7 @@ export default async function handler(req,ctx={}){
     check(row.text&&row.image&&row.summary&&row.category,'أدخل محتوى المقال والصورة والملخص والتصنيف قبل النشر')
     row.date||=new Date(Date.now()+10800000).toISOString().slice(0,10)
    }
-   if(row.type==='slide')check(/^[1-4]$/.test(row.target||''),'رقم الشريحة من 1 إلى 4')
+   if(row.type==='slide')check(/^(?:[1-9]|1[01])$/.test(row.target||''),'رقم الشريحة من 1 إلى 11')
    if(row.type==='seo'||row.type==='page')check(row.target==='/'||Object.hasOwn(pages,row.target),'اختر مسار صفحة صحيحاً')
    if(row.type==='lab'){
     check(labs.includes(row.category))
