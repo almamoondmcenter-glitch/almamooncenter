@@ -52,7 +52,8 @@ test('other forms and published records',async()=>{
  assert.equal((await send('file',{b:'complaints',id:c.ref})).file,file)
  await send('save',{b:'content',type:'job',title:'test',approved:true})
  await send('save',{b:'lab',type:'lab',category:'تحاليل الدم',title:'hidden',price:'test'})
- assert.equal((await send('public')).length,1)
+ assert.equal((await send('public')).filter(x=>x.type==='job').length,1)
+ assert.ok(!(await send('public')).some(x=>x.title==='hidden'))
  await send('careers',{...person,job:'test',cv:file,contact:person.phone})
 })
 test('content role cannot access patient data',async()=>{
@@ -111,9 +112,9 @@ test('clinic approval, physician association, booking and revocation',async()=>{
  const doctor={b:'content',type:'doctor',title:'test-doctor',approved:true}
  await send('save',doctor,400)
  await send('save',clinic)
- const id=(await send('public')).find(x=>x.type==='clinic').id
+ const id=(await send('public')).find(x=>x.type==='clinic'&&x.title===clinic.title).id
  await send('save',{...doctor,clinicId:id})
- const read=async()=>(await send('public')).find(x=>x.type==='doctor')
+ const read=async()=>(await send('public')).find(x=>x.type==='doctor'&&x.title===doctor.title)
  const row=await read(),request={...person,...selection('',row),time:'10:00'}
  assert.equal(request.exam,clinic.title)
  assert.equal(request.doctor,doctor.title)
@@ -216,3 +217,66 @@ test('public build excludes private files and consistently resolves module impor
   for(const match of readFileSync('dist/'+file,'utf8').matchAll(/(?:from |import\()['"]\.\/([^'"]+)/g))assert.ok(existsSync('dist/'+match[1]))
  }
 })
+import {staff} from './staff.js'
+import {scheduleProblem,coords,mapUrl} from './center.js'
+import {drafts} from './editorial.js'
+test('staff V4 public directory and schedule constraints',async()=>{
+ const records=await send('public')
+ const ds=records.filter(x=>x.type==='doctor')
+ assert.equal(ds.length,29)
+ assert.equal(new Set(ds.map(d=>d.title)).size,29)
+ assert.equal(records.filter(x=>x.type==='clinic').length,15)
+ for(const row of staff.filter(d=>d.type==='doctor')){
+  const d=ds.find(x=>x.id===row.id)
+  assert.equal(d.schedule,row.schedule)
+  assert.equal(d.title,row.title)
+  assert.equal(d.summary,row.summary)
+  assert.ok(d.category&&d.clinicId&&!d.image)
+ }
+ const doc=ds.find(x=>x.id==='v4-doctor-01')
+ const params={...person,...selection('',doc),date:'2099-01-03',time:'17:00'}
+ while(scheduleProblem(doc,params.date,params.time))params.date=new Date(+new Date(params.date)+86400000).toISOString().slice(0,10)
+ await send('booking',params)
+ await send('booking',{...params,time:'02:00'},400)
+ assert.equal(scheduleProblem(ds.find(x=>x.id==='v4-doctor-27'),params.date,'09:00'),'')
+})
+test('verified map, 24-hour week and actual logo',()=>{
+ const contact=readPage('contact')
+ assert.equal((contact.match(/data-day="\d">24 ساعة/g)||[]).length,7)
+ assert.ok(contact.includes(mapUrl)&&contact.includes(coords.join(',')))
+ assert.deepEqual(readFileSync('brand.webp'),readFileSync('dist/brand.webp'))
+ assert.ok(contact.includes('/brand.webp'))
+})
+test('editorial import stays private and is idempotent',async()=>{
+ await send('login',{user:'admin',pass:process.env.ADMIN_PASSWORD})
+ assert.equal((await send('import-drafts',{b:'content'})).count,10)
+ assert.equal((await send('import-drafts',{b:'content'})).count,0)
+ assert.ok(!(await send('public')).some(x=>x.type==='article'))
+ await send('save',{...drafts[0],b:'content',approved:true})
+ const articles=(await send('public')).filter(x=>x.type==='article')
+ assert.equal(articles.length,1)
+ assert.ok(articles[0].date)
+ assert.ok(existsSync('dist'+articles[0].image))
+})
+test('delivery retry with mock provider does not recreate booking or reveal credentials',async()=>{
+ const calls=[],previous=globalThis.fetch
+ process.env.ADMIN_WEBHOOK='https://example.invalid/admin'
+ process.env.PATIENT_WEBHOOK='https://example.invalid/patient'
+ process.env.ADMIN_WEBHOOK_SECRET='test-only'
+ globalThis.fetch=async(url,req)=>{calls.push({url,...req});return new Response(null,{status:url.endsWith('admin')&&calls.length===1?503:200})}
+ try{
+  const r=await send('home-visit',{...person,address:'test'})
+  const pending=await send('page',{b:'alerts',page:0})
+  assert.equal(pending.total,1)
+  assert.equal(pending.rows[0].ref,r.ref)
+  await send('retry',{b:'alerts',id:pending.rows[0].id})
+  assert.equal((await send('page',{b:'alerts',page:0})).total,0)
+  assert.equal(calls.length,3)
+  assert.equal(calls[0].headers['Idempotency-Key'],calls[2].headers['Idempotency-Key'])
+  assert.ok(calls[0].headers['X-Center-Signature'])
+  assert.ok(calls.every(x=>!x.body.includes(r.code)&&!x.body.includes(person.full)))
+  assert.equal((await send('track',r)).status,'قيد المراجعة')
+ }finally{globalThis.fetch=previous;delete process.env.ADMIN_WEBHOOK_SECRET;delete process.env.ADMIN_WEBHOOK;delete process.env.PATIENT_WEBHOOK}
+})
+import {previewCheck} from './checks-preview.js'
+for(const page of ['','clinics','awareness','media','videos'])test('flat preview content /'+page,()=>previewCheck(page))

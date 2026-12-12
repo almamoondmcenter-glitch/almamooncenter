@@ -100,3 +100,10 @@ export async function allow(ip,limit){
  const [r]=await sql('INSERT INTO limits(id,n,expires) VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET n=limits.n+1 RETURNING n',hash(ip+slot),(slot+1)*600000)
  return r.n<=limit
 }
+export async function updateRequest(bucket,id,next,outgoing){
+ const now=Date.now()
+ return batch([
+  ['UPDATE records SET payload=? WHERE bucket=? AND id=?',seal(next,bucket+'/'+id),bucket,id],
+  ...outgoing.map(([b,key,data])=>[insertSQL,b,key,seal(data,b+'/'+key),now])
+ ])
+}
