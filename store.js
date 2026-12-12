@@ -1,3 +1,4 @@
+import {project,migration} from './relational.js'
 import {createCipheriv,createDecipheriv,randomBytes,createHmac} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 const env=process.env
@@ -47,7 +48,7 @@ async function open(){
  const {DatabaseSync}=await import(mod)
  const db=new DatabaseSync(env.DB_FILE||'local.sqlite')
  db.exec(readFileSync('schema.sql','utf8'))
- db.exec('PRAGMA busy_timeout=5000')
+ db.exec('PRAGMA foreign_keys=ON');db.exec(migration());db.exec('PRAGMA busy_timeout=5000')
  return {
   query:(q,args)=>db.prepare(q).all(...args),
   batch:statements=>{
@@ -64,7 +65,11 @@ async function database(){
  try{return await connection}catch(e){connection=undefined;throw e}
 }
 export async function sql(q,...args){return (await database()).query(q,args)}
-export async function batch(statements){return (await database()).batch(statements)}
+export async function batch(statements){
+ const fixes=[]
+ for(const [q,b,id,payload,created] of statements)if(q.startsWith(insertSQL))fixes.push(...project(b,id,unseal(payload,b+'/'+id),created))
+ return (await database()).batch([...statements,...fixes])
+}
 export const insertSQL='INSERT INTO records(bucket,id,payload,created) VALUES(?,?,?,?)'
 export async function saveRequest(entries){
  const now=Date.now()
@@ -91,7 +96,7 @@ export async function get(b,id){
 }
 export async function list(b){return (await sql('SELECT * FROM records WHERE bucket=? ORDER BY created DESC',b)).map(decode)}
 export async function put(b,id,v,insert=false){
- await sql('INSERT INTO records(bucket,id,payload,created) VALUES(?,?,?,?)'+(insert?'':' ON CONFLICT(bucket,id) DO UPDATE SET payload=excluded.payload'),b,id,seal(v,b+'/'+id),Date.now())
+ await batch([[insertSQL+(insert?'':' ON CONFLICT(bucket,id) DO UPDATE SET payload=excluded.payload'),b,id,seal(v,b+'/'+id),Date.now()]])
 }
 export async function remove(b,id){await sql('DELETE FROM records WHERE bucket=? AND id=?',b,id)}
 export async function allow(ip,limit){

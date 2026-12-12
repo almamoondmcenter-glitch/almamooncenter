@@ -25,6 +25,7 @@ export async function pdf(s){
  const tail=raw.slice(-2048).match(/startxref\s+(\d+)\s+%%EOF\s*$/)
  check(bytes.length<=2097152&&bytes.toString('base64')===s&&/^%PDF-(?:1\.[0-7]|2\.0)\s/.test(raw)&&tail&&Number(tail[1])<bytes.length&&/^(xref\s|\d+\s+\d+\s+obj\b)/.test(raw.slice(Number(tail[1])))&&/\/Root\s+\d+\s+\d+\s+R/.test(raw)&&! /\/(JavaScript|JS|Launch|EmbeddedFile|EmbeddedFiles|OpenAction|AA|RichMedia|XFA|Encrypt|SubmitForm|GoToR|ImportData|ObjStm)\b/i.test(normalized),'ملف PDF غير مقبول. استخدم نسخة ثابتة غير محمية بحجم لا يتجاوز ٢ ميغابايت.')
  const scanner=process.env.PDF_SCANNER_URL
+ check(scanner||process.env.LOCAL_ONLY==='1'&&!process.env.NETLIFY,'يلزم إعداد فحص المرفقات')
  if(scanner){
   check(scanner.startsWith('https://')&&process.env.PDF_SCANNER_TOKEN,'خدمة فحص المرفقات غير مهيأة')
   const res=await fetch(scanner,{method:'POST',headers:{'Content-Type':'application/pdf',Authorization:'Bearer '+process.env.PDF_SCANNER_TOKEN},body:bytes,redirect:'error',signal:AbortSignal.timeout(8000)})
