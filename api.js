@@ -1,3 +1,8 @@
+import {operate,verifyDocument,schedule,lock7,revision,atomic} from './operations.js'
+import {rights} from './grants.js'
+import {titles,actions} from './model.js'
+import {insertSQL,seal} from './store.js'
+import {randomUUID} from 'node:crypto'
 import {noticesForVisitors} from './releases.js'
 import {scheduleProblem} from './center.js'
 import {notices,dispatch,deliver} from './notifications.js'
@@ -24,7 +29,7 @@ async function seedStaff(){
  try{await saveRequest([['config','staff-v4',{version:4}],...rows])}
  catch(e){if(!await get('config','staff-v4'))throw e}
 }
-const publicContent=async()=>publish([...(await list('content')),...(await list('lab'))])
+const publicContent=async()=>publish([...(await list('content')),...(await list('lab'))].filter(r=>!r.publishAt||Date.parse(r.publishAt+':00+03:00')<=Date.now()))
 export default async function handler(req,ctx={}){
  const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
  const reply=(v,status=200)=>Response.json(v,{status,headers})
@@ -34,12 +39,22 @@ export default async function handler(req,ctx={}){
   const raw=await req.text()
   check(raw.length<=3000000)
   const p=JSON.parse(raw),{action:a,b,id}=p
+  check(b===undefined||typeof b==='string'&&b.length<70)
   check(!p.website&&typeof a==='string'&&a.length<=40)
   check(id===undefined||typeof id==='string'&&id.length<=160)
   if(a==='client-settings')return reply({otp:!!env.ADMIN_TOTP_SECRET})
   const ip=ctx.ip||'local'
   check(await allow(ip+':all',350),'طلبات كثيرة، حاول لاحقاً')
   if(a==='public'||a==='booking'||b==='content')await seedStaff()
+  if(a==='delivery-link'){
+   check(await allow(ip+':verify',25))
+   const link=await get('delivery7',hash(clean(p.token,64)))
+   check(link&&link.expires>Date.now(),'انتهت صلاحية رابط الاستلام')
+   const record=await get('results',link.ref)
+   check(record&&record.expires>Date.now()&&record.digest===link.digest,'الرابط غير صالح')
+   return reply({ref:link.ref})
+  }
+  if(a==='verify-report'){check(await allow(ip+':verify',25));return reply({valid:await verifyDocument(clean(p.token,64))})}
   if(a==='public')return reply(await publicContent())
   if(['login','track','results','request-report'].includes(a))check(await allow(ip+':auth',24),'حاول بعد عشر دقائق')
   const cookie=req.headers.get('cookie')?.match(/(?:^|; *)sid=([a-f0-9]{64})\b/)?.[1]
@@ -49,15 +64,17 @@ export default async function handler(req,ctx={}){
    const user=clean(p.user,64),pass=clean(p.pass,200),u=await get('users',user)
    const ok=user==='admin'?equal(pass,env.ADMIN_PASSWORD):u&&equal(scryptSync(pass,u.salt,32).toString('hex'),u.digest)
    if(!ok){await audit('anonymous','login-denied','sessions','');check(false,'تعذر تسجيل الدخول')}
-   if(user==='admin'&&env.ADMIN_TOTP_SECRET){
-    const step=verifyOtp(env.ADMIN_TOTP_SECRET,p.otp)
-    check(step!==undefined&&await allow('otp:'+step+':',1),'رمز المصادقة غير صالح أو مستخدم')
+   const secret=user==='admin'?env.ADMIN_TOTP_SECRET:u.mfa
+   check(secret||env.LOCAL_ONLY==='1'&&!env.NETLIFY,'يلزم تفعيل المصادقة الثنائية')
+   if(secret){
+    const step=verifyOtp(secret,p.otp)
+    check(step!==undefined&&await allow('otp:'+user+':'+step+':',1),'رمز المصادقة غير صالح أو مستخدم')
    }
    const s=token(32)
    await put('sessions',hash(s),{user,version:u?.salt||hash(env.ADMIN_PASSWORD)})
    setCookie(s,3600)
    await audit(user,a,'sessions','')
-   return reply({role:user==='admin'?'super':u.role})
+   return reply({role:user==='admin'?'super':u.role,user})
   }
   if(Object.hasOwn(forms,a)){
    check(await allow(ip+':form',40),'طلبات كثيرة')
@@ -82,7 +99,10 @@ export default async function handler(req,ctx={}){
     await audit('public',a,ok?'verified':'denied',ok?data.ref:'')
     check(ok,'تعذر التحقق من الرقم والرمز أو انتهت الصلاحية')
     if(isTrack)return reply({status:(await get(record.kind,data.ref))?.status||'غير متاح'})
-    if(a==='results')return reply({file:record.file})
+    if(a==='results'){
+     if(record.report){const report=await get('reports',record.report);check(report?.status==='معتمد'&&!report.archived&&report.version===record.version);await audit('verified-patient','download','reports',record.report)}
+     return reply({file:record.file})
+    }
     delete data.code
    }
    check(p.consent===true,'الموافقة مطلوبة')
@@ -99,7 +119,7 @@ export default async function handler(req,ctx={}){
    const entries=[[a,ref,{...fields,attached:!!(file||cv),status:states[0],consent:true}],['tracking',ref,{kind:a,digest:hash(code)}]]
    if(file||cv)entries.push(['files',ref,{file:file||cv,kind:a}])
    const outgoing=notices(a,ref,entries[0][2])
-   await saveRequest([...entries,...outgoing])
+   await saveRequest([...entries,...outgoing,['inbox',randomUUID(),{b:a,ref,status:states[0]}]])
    await deliver(outgoing)
    return reply({ref,code})
   }
@@ -107,8 +127,16 @@ export default async function handler(req,ctx={}){
   const user=session?.user,u=user&&await get('users',user)
   if(!session||Date.now()-session.created>3600000||session.version!==(user==='admin'?hash(env.ADMIN_PASSWORD):u?.salt))return reply({error:'سجّل الدخول من جديد'},401)
   const role=user==='admin'?'super':u.role
-  if(a==='logout'){await remove('sessions',sid);setCookie('',0);return reply({})}
-  if(a==='me')return reply({role,user})
+  if(a==='logout'){await audit(user,'logout','sessions','');await remove('sessions',sid);setCookie('',0);return reply({})}
+  const grants=rights(role,u?.grants)
+  if(a==='me')return reply({role,user,grants})
+  if(a==='ops'){
+   try{return reply(await operate(p,{user,rights:grants,ip}))}
+   catch(e){await audit(user,'denied-'+String(p.op).slice(0,20),String(b).slice(0,32),id||'');throw e}
+  }
+  if(a==='cms-history'){check(['content','lab'].includes(b)&&allowed(role,b));return reply((await list('cmsVersions')).filter(v=>v.b===b&&v.record===id))}
+  if(kinds.includes(b)&&(!grants[b]?.includes('read')||a==='delete'||a==='status'&&(!grants[b].includes('edit')||role!=='super')))return reply({error:'استخدم وحدة التشغيل المصرح بها'},403)
+  if(a==='overview'&&u?.grants)return reply({})
   if(a==='backup'){
    if(role!=='super')return reply({error:'لا تملك الصلاحية'},403)
    check(equal(clean(p.pass,200),env.ADMIN_PASSWORD),'تحقق من كلمة المرور')
@@ -150,11 +178,11 @@ export default async function handler(req,ctx={}){
     for(const r of records){
      if(metadata){rows.push(r);continue}
      const item=await get(b,r.id)
-     if(item){const {salt,digest,file,...safe}=item;rows.push(safe)}
+     if(item){const {salt,digest,file,mfa,...safe}=item;rows.push(safe)}
     }
    }else{
     for(const record of metadata?await sql('SELECT id,created FROM records WHERE bucket=? ORDER BY created DESC,id',b):await list(b)){
-     const {salt,digest,file,...safe}=record
+     const {salt,digest,file,mfa,...safe}=record
      if(!JSON.stringify(safe).toLowerCase().includes(q))continue
      if(b==='survey')scores.forEach((_,i)=>scores[i]+=Number(safe['r'+i]))
      if(Math.floor(total/10)===n)rows.push(safe)
@@ -164,7 +192,7 @@ export default async function handler(req,ctx={}){
    return reply({rows,total,scores})
   }
   if(a==='list'&&['content','lab','users',...kinds,'audit','results'].includes(b)){
-   const rows=(b==='results'?await sql('SELECT id,created FROM records WHERE bucket=? ORDER BY created DESC',b):await list(b)).map(({file,salt,digest,...r})=>r)
+   const rows=(b==='results'?await sql('SELECT id,created FROM records WHERE bucket=? ORDER BY created DESC',b):await list(b)).map(({file,salt,digest,mfa,...r})=>r)
    return reply(rows)
   }
   if(a==='save'&&['content','lab'].includes(b)){
@@ -204,15 +232,31 @@ export default async function handler(req,ctx={}){
    if(row.type==='clinic'&&row.approved)check(row.text||row.summary,'أدخل تعريف العيادة قبل النشر')
    if(row.type==='hours')check(days.includes(row.title),'اكتب اسم اليوم في العنوان')
    if(row.type==='map')check(/^-?\d{1,2}(\.\d+)?, ?-?\d{1,3}(\.\d+)?$/.test(row.target||'')&&row.target.split(',').every((v,i)=>Math.abs(Number(v))<=(i?180:90)),'أدخل إحداثيات معتمدة في حقل المسار')
-   await put(b,id?clean(id):token(),row)
+   if(p.publishAt){check(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(p.publishAt)&&Number.isFinite(Date.parse(p.publishAt+':00+03:00')));row.publishAt=p.publishAt}
+   const record=id?clean(id):token()
+   await put('cmsVersions',randomUUID(),{record,user,b,previous:await get(b,record),next:row})
+   await put(b,record,row)
   }else if(a==='save'&&b==='users'){
    const salt=token(),login=clean(id,64)
-   check(/^[\w.-]+$/.test(login)&&login!=='admin'&&Object.hasOwn(permissions,p.role)&&p.role!=='super'&&clean(p.pass,200).length>=14)
-   await put(b,login,{role:p.role,salt,digest:scryptSync(p.pass.trim(),salt,32).toString('hex')})
+   check(typeof p.role==='string'&&/^[\w.-]+$/.test(login)&&login!=='admin'&&Object.hasOwn(permissions,p.role)&&p.role!=='super'&&clean(p.pass,200).length>=14)
+   const mfa=p.mfa|| (await get(b,login))?.mfa
+   check(!mfa||typeof mfa==='string'&&/^[A-Z2-7]{32,64}$/.test(mfa),'راجع مفتاح تطبيق المصادقة')
+   check(mfa||env.LOCAL_ONLY==='1'&&!env.NETLIFY,'أضف مفتاح المصادقة')
+   if(p.grants!==undefined){
+    check(p.grants&&typeof p.grants==='object'&&!Array.isArray(p.grants))
+    for(const [k,ops] of Object.entries(p.grants))check(Object.hasOwn(titles,k)&&Array.isArray(ops)&&ops.every(op=>Object.hasOwn(actions,op)))
+   }
+   const previous=await get(b,login)
+   const entry={role:p.role,salt,mfa,grants:p.grants,digest:scryptSync(p.pass.trim(),salt,32).toString('hex')}
+   const event={user,action:'permissions',b,idRef:login,previous:previous?{role:previous.role,grants:previous.grants}:null,next:{role:p.role,grants:p.grants},ip:hash(ip).slice(0,16)}
+   const auditId=randomUUID()
+   await batch([[insertSQL+' ON CONFLICT(bucket,id) DO UPDATE SET payload=excluded.payload',b,login,seal(entry,b+'/'+login),Date.now()],[insertSQL,'audit',auditId,seal(event,'audit/'+auditId),Date.now()]])
   }else if(a==='save'&&b==='results'){
    check(p.verified===true,'يجب التحقق من الهوية')
    const ref=digits(clean(id,64)),code=token(12)
    check(/^[a-zA-Z0-9-]+$/.test(ref))
+   check(!/^[A-F0-9]{14}$/i.test(ref)&&!(await get(b,ref))?.report,'استخدم إصدار التقارير المعتمدة')
+   check(role==='super'&&env.LOCAL_ONLY==='1'&&!env.NETLIFY,'استخدم إصدار التقارير المعتمدة')
    await put(b,ref,{file:await pdf(p.file),digest:hash(code),expires:Date.now()+7*86400000})
    return reply({ref,code})
   }else if(a==='file'&&kinds.includes(b)){
@@ -220,14 +264,17 @@ export default async function handler(req,ctx={}){
    check(f?.kind===b)
    return reply({file:f.file})
   }else if(a==='status'&&kinds.includes(b)){
-   const row=await get(b,clean(id))
+   const rev=await revision(),row=await get(b,clean(id))
    check(row&&states.includes(p.status))
    if(row.status===p.status)return reply({ok:true})
+   check(!row.archived&&!row.version,'استخدم وحدة التشغيل')
    const next={...row,status:p.status}
+   if(b==='booking')await schedule(next,id)
    const outgoing=notices(b,id,next,false)
-   await updateRequest(b,id,next,outgoing)
+   await atomic([lock7(rev),['UPDATE records SET payload=? WHERE bucket=? AND id=?',seal(next,b+'/'+id),b,id],...outgoing.map(([k,i,v])=>[insertSQL,k,i,seal(v,k+'/'+i),Date.now()])])
    await deliver(outgoing)
   }else if(a==='delete'&&b!=='audit'){
+   if(b==='results')check(!(await get(b,id))?.report,'ألغ الرمز من وحدة التقارير')
    const keys=[b]
    if(kinds.includes(b)&&(await get('tracking',id))?.kind===b){
     keys.push('tracking','files')
@@ -238,6 +285,7 @@ export default async function handler(req,ctx={}){
   return reply({ok:true})
  }catch(e){
   if(e.message?.startsWith('!'))return reply({error:e.message.slice(1)},400)
+  console.error('AMMMS request failure',e.name,String(e.code||'unknown').slice(0,24))
   return reply({error:'تعذرت الخدمة. تحقق من إعداد الخادم أو اتصل بالمركز.'},503)
  }
 }

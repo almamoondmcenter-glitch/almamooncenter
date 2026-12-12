@@ -129,9 +129,9 @@ const forms={
  complaints:'type full contact message file?',
  survey:'r0 r1 r2 r3 r4 r5',careers:'job full contact cv notes?',results:'ref code',track:'ref code'
 }
-const types={insurer:'شركة تأمين',certificate:'شهادة اعتماد',payment:'طريقة دفع',study:'دراسة',package:'باقة فحوصات',protocol:'تعليمات فحص',page:'صفحة',slide:'شريحة',department:'قسم',scan:'فحص أشعة',lab:'تحليل',clinic:'عيادة',doctor:'طبيب',article:'مقال',news:'خبر',video:'فيديو',conference:'مشاركة',job:'وظيفة',hours:'دوام',social:'رابط تواصل',stat:'إحصائية',seo:'عنوان وبيان SEO',contact:'بيانات التواصل',map:'موقع معتمد'}
+const types={masthead:'ترويسة الموقع',footnote:'نبذة التذييل',logo:'شعار المركز',asset:'مكتبة الوسائط',insurer:'شركة تأمين',certificate:'شهادة اعتماد',payment:'طريقة دفع',study:'دراسة',package:'باقة فحوصات',protocol:'تعليمات فحص',page:'صفحة',slide:'شريحة',department:'قسم',scan:'فحص أشعة',lab:'تحليل',clinic:'عيادة',doctor:'طبيب',article:'مقال',news:'خبر',video:'فيديو',conference:'مشاركة',job:'وظيفة',hours:'دوام',social:'رابط تواصل',stat:'إحصائية',seo:'عنوان وبيان SEO',contact:'بيانات التواصل',map:'موقع معتمد'}
 const permissions={
- super:['*'],manager:['content','lab','requests','survey','careers','complaints'],editor:['content'],lab:['lab'],reports:['results','request-report'],reception:['booking','home-visit','complaints'],booking:['booking','home-visit']
+ operations:[],radiology:[],doctor:[],reader:[],analyst:[],support:[],hr:[],finance:[],quality:[],super:['*'],manager:['content','lab','requests','survey','careers','complaints'],editor:['content'],lab:['lab'],reports:['results','request-report'],reception:['booking','home-visit','complaints'],booking:['booking','home-visit']
 }
 const states=['قيد المراجعة','مؤكد','مكتمل','مرفوض','ملغى']
 
@@ -1261,6 +1261,8 @@ function makeForm(root,k,selected='',item){
  }
 }
 function display(){
+ for(const [t,s] of [['masthead','.mast-center strong'],['footnote','footer p']])if(of(t)[0]?.text&&$(s))$(s).textContent=of(t)[0].text
+ if(of('logo')[0]?.image)for(const el of document.querySelectorAll('.brand img'))el.src=of('logo')[0].image
  const dynamic=$('#dynamic')
  if(!dynamic)return
  if(page==='admin')return
@@ -1403,6 +1405,12 @@ async function init(){
   $('#book').showModal()
  })
  if($('#request'))makeForm($('#request'),page)
+ if(!preview&&page==='results'&&location.hash.startsWith('#access-')){
+  const token=location.hash.slice(8)
+  history.replaceState(null,'',location.pathname)
+  try{const link=await api('delivery-link',{token});$('#request [name=ref]').value=link.ref;$('#request [name=code]').focus()}
+  catch(error){$('#request output').textContent=error.message}
+ }
  if(preview){
   if(['clinics','videos','media','archive',''].includes(page))display()
   else if(page==='awareness'){
@@ -1422,5 +1430,11 @@ async function init(){
  }
 }
 init()
+
+if(!preview&&location.hash.startsWith('#verify-')){
+ const token=location.hash.slice(8)
+ history.replaceState(null,'',location.pathname)
+ api('verify-report',{token}).then(({valid})=>alert(valid?'رقم الإصدار معتمد وساري. راجع المركز لمطابقة محتوى النسخة.':'تعذّر تأكيد صلاحية هذا الإصدار')).catch(()=>alert('تعذر التحقق حالياً'))
+}
 
  })()

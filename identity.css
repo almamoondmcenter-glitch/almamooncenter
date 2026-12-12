@@ -332,3 +332,50 @@ header nav.open details>div{box-shadow:none}
 .toplinks6>a:first-child{font-size:21px}
 #paylinks img{width:70px;max-height:45px;object-fit:contain}
 @media(max-width:480px){.mast>.wrap{grid-template-columns:auto minmax(0,1fr)}.mast-left{min-width:0}.mast-left .brand{padding:4px}.mast #lang{padding:4px}.brand small{overflow-wrap:anywhere}}
+
+/* AMMMS */
+body[data-page=admin]{--teal:#00786e;--navy:#102f4e;background:#f1f6fa}
+body[data-page=admin] main>.wrap{width:100%;padding:0}
+body[data-page=admin] .page-title{padding:15px 4%;margin:0}
+body[data-page=admin]:has(.desk7) .page-title{display:none}
+#console:not(:has(.desk7)){width:min(1150px,94%);margin:30px auto}
+.desk7{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:100vh}
+.desk7 aside{background:#102f4e;color:white;padding:18px 12px}
+.desk7 aside strong,.bar7,.desk7 summary{display:flex;align-items:center;gap:12px}
+.desk7 aside strong{font:bold 22px Arial;justify-content:center;padding:12px 0 24px}
+.desk7 aside img{border-radius:14px}
+.desk7 button:not(.btn),.desk7 summary{font-weight:700;padding:9px 14px;font-size:14px;border-radius:11px;color:#164766;background:#e7f3f6;transition:.18s}
+.desk7 aside button,.desk7 aside summary{color:white!important;background:none!important;text-align:right;width:100%;margin-bottom:2px}
+.desk7 aside details button{padding-inline-start:38px!important;font-size:13px!important;color:#bfdee8!important}
+.desk7 button:hover,.desk7 summary:hover,.desk7 aside details[open] summary{background:#00786e!important;color:white!important}
+.bar7{padding:14px 3%;background:white;border-bottom:1px solid #dfeaf0;flex-wrap:wrap}
+.bar7 span{margin-left:auto;font-size:13px}
+#stage7{padding:22px 3% 55px}
+#stage7 h2{font-size:25px;margin:5px 0 20px}
+#stage7 form,.charts7 section,.details7,.filters7,#calendar7 section{background:white;padding:20px;border-radius:17px;margin:18px 0;border:1px solid #e1ebf1}
+.kpi7,.charts7,.details7,.filters7,#calendar7{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:14px}
+.kpi7{margin-top:20px}
+.kpi7 button{background:white!important;color:#425e73!important;text-align:right;padding:18px!important;border:1px solid #dce8ee}
+.kpi7 button:hover{background:#e3f7f5!important}
+.kpi7 strong{display:block;font-size:27px;line-height:1.5;color:#00786e}
+.charts7{grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr))}
+.charts7 section{max-height:330px;overflow:auto;margin-bottom:0}
+.charts7 h3{margin-top:0;font-size:17px}
+.charts7 button,.desk7 #calendar7 button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:6px 0}
+.charts7 meter{flex:1;max-width:55%;min-width:25px}
+.details7 div{display:grid;overflow-wrap:anywhere;white-space:pre-wrap}
+.details7 b,.filters7 label{font-size:13px;color:#00786e}
+.scroll7{overflow:auto;border-radius:14px;background:white}
+.scroll7 table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}
+.scroll7 td,.scroll7 th{padding:12px 14px;white-space:nowrap;border-bottom:1px solid #e2ebf1}
+.scroll7 th{background:#dfeef5;color:#123958}
+.scroll7 tr:hover{background:#effaf8}
+#toast7{position:fixed;bottom:22px;left:22px;max-width:85%;background:#102f4e;color:white;padding:15px 20px;border-radius:12px;z-index:40}
+.wait7{padding:60px;background:linear-gradient(110deg,#fff,#daeaf0,#fff);border-radius:18px}
+.access7 label{display:inline-block;margin-inline:6px}
+#paper7{display:none}
+@media(min-width:851px){.desk7:not(.side7) [data-go=menu]{display:none}}
+@media(max-width:850px){.desk7{display:block}.desk7 aside{display:none}.desk7.side7 aside{display:block}.desk7 .bar7{gap:6px}.bar7 button:not(.btn){padding:6px 9px;font-size:12px}.kpi7{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi7 button{padding:10px!important}.filters7{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.desk7 .fields{grid-template-columns:1fr}}
+@media print{body[data-page=admin]>:not(#paper7){display:none!important}#paper7{display:block;text-align:center}#paper7 .details7{text-align:right}#paper7 .scroll7{overflow:visible}#paper7 td,#paper7 th{font-size:10px;padding:3px;white-space:normal;overflow-wrap:anywhere}#paper7 table{table-layout:fixed}body[data-page=admin]{background:white}}
+.desk7 details .details7,.desk7 details .details7 div{position:static;width:auto;box-shadow:none;padding:10px}
+.desk7 input[type=checkbox],.access7 input[type=checkbox]{width:auto}

@@ -120,6 +120,8 @@ function makeForm(root,k,selected='',item){
  }
 }
 function display(){
+ for(const [t,s] of [['masthead','.mast-center strong'],['footnote','footer p']])if(of(t)[0]?.text&&$(s))$(s).textContent=of(t)[0].text
+ if(of('logo')[0]?.image)for(const el of document.querySelectorAll('.brand img'))el.src=of('logo')[0].image
  const dynamic=$('#dynamic')
  if(!dynamic)return
  if(page==='admin')return
@@ -262,6 +264,12 @@ async function init(){
   $('#book').showModal()
  })
  if($('#request'))makeForm($('#request'),page)
+ if(!preview&&page==='results'&&location.hash.startsWith('#access-')){
+  const token=location.hash.slice(8)
+  history.replaceState(null,'',location.pathname)
+  try{const link=await api('delivery-link',{token});$('#request [name=ref]').value=link.ref;$('#request [name=code]').focus()}
+  catch(error){$('#request output').textContent=error.message}
+ }
  if(preview){
   if(['clinics','videos','media','archive',''].includes(page))display()
   else if(page==='awareness'){
@@ -281,3 +289,9 @@ async function init(){
  }
 }
 init()
+
+if(!preview&&location.hash.startsWith('#verify-')){
+ const token=location.hash.slice(8)
+ history.replaceState(null,'',location.pathname)
+ api('verify-report',{token}).then(({valid})=>alert(valid?'رقم الإصدار معتمد وساري. راجع المركز لمطابقة محتوى النسخة.':'تعذّر تأكيد صلاحية هذا الإصدار')).catch(()=>alert('تعذر التحقق حالياً'))
+}
