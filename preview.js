@@ -2,7 +2,10 @@
  notice.className='preview'
  const onPages9=typeof location!=='undefined'&&location.hostname==='almamoondmcenter-glitch.github.io'&&location.pathname.startsWith('/almamooncenter/')
  notice.textContent=onPages9?'الحجز عبر واتساب · تأكيد الموعد من المركز · خدمات الملفات والنتائج الإلكترونية غير مفعّلة هنا':'معاينة محلية • الإرسال والإدارة يتطلبان تشغيل الخادم'
- if(!document.body.hasAttribute('data-control'))document.body.prepend(notice)
+ if(!document.body.hasAttribute('data-control')){
+ if(onPages9)notice.textContent='صنعاء • المركز مفتوح يومياً على مدار 24 ساعة • المواعيد بتأكيد المركز'
+ document.body.prepend(notice)
+}
  // Original stroke icons. Decorative SVGs accompany accessible labels.
 const strokes={
  pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
@@ -1273,7 +1276,7 @@ function paint10(d,route){
 }
 let config10=blank10()
 async function online10(){
- const r=await fetch('site-content.json',{cache:'no-store'})
+ const r=await fetch('site-content.json',{cache:'no-store',signal:AbortSignal.timeout?.(8000)})
  if(r.status===404)return blank10()
  if(!r.ok)throw Error('تعذّر تحميل بيانات النشر')
  return validate10(await r.json())
@@ -1282,6 +1285,59 @@ async function online10(){
 if(typeof window!=='undefined'&&document.body.hasAttribute('data-control')){
  window.centerEditor={pages,basic10,types10,days,labs,blank10,merged10,validate10,online10,esc,url10,clinicIntro}
  return
+}
+if(typeof window!=='undefined'){
+ const css=document.createElement('style')
+ css.textContent=`body{--ink11:#114734;--soft11:#eff8f2;--edge11:#d8e8df}
+body:not([data-control]) .preview{font-size:12px;background:#124a3a;color:#fff;line-height:1.7;padding:6px 14px;text-align:center}
+body:not([data-control]) main h1{font-size:clamp(24px,3vw,39px);line-height:1.55;letter-spacing:0}
+body:not([data-control]) main .page-title{padding:clamp(18px,3vw,35px);border-radius:20px;background:linear-gradient(115deg,#e2f2e7,#f6faf5);border:1px solid var(--edge11);margin:18px 0}
+main .page-title h1,main .page-title .crumbs,main .page-title a{color:var(--ink11)}
+main .page-title h1{margin:8px 0 0}
+.quick11{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 19px;position:static;background:none}
+.quick11 a,.dates11 button,.week11 button{border:1px solid #b7d6c5;background:white;color:var(--ink11);padding:9px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;border-radius:13px;min-height:44px}
+.quick11 a:last-child,.week11 button:hover,.dates11 button:hover,.quick11 a:hover{color:white;background:#12684e}
+.guide11,.empty11,.channel11{background:var(--soft11);border:1px solid var(--edge11);padding:clamp(17px,2.4vw,28px);border-radius:19px;margin:22px 0;line-height:1.95}
+.guide11 small,.guide11 strong{font-weight:700;color:#196545}
+main .guide11 h2{font-size:clamp(19px,2vw,24px);line-height:1.65;color:var(--ink11);margin:6px 0 12px}
+main .guide11 p{margin:5px 0 14px}
+#info11,#visit11,#appointments,.profile{scroll-margin-top:115px}
+main .detail>section,main .profile,main .service[data-find],main .faq{border:1px solid var(--edge11);background:#fff;border-radius:18px;box-shadow:0 8px 26px #12453108}
+main .detail>section{padding:clamp(15px,2.5vw,30px);line-height:1.95}
+main .service[data-find],main .profile{display:flex;flex-direction:column;min-width:0}
+main .service[data-find] .actions,main .profile>.btn{margin-top:auto}
+main .profile .timing{margin-bottom:14px}
+main .directory-filters{background:var(--soft11);border-radius:18px;padding:16px;gap:12px}
+.dates11{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.dates11 button{flex:1 0 72px;padding:7px;font-size:13px}
+.dates11 small{display:block;direction:ltr;font-size:12px}
+#appointments.schedule9{background:linear-gradient(120deg,#e6f4e9,#f9fcfa);border-color:var(--edge11);align-items:center}
+#appointments .pick11{display:grid;width:100%;margin:14px 0}
+#service11{width:100%;min-width:0;border:1px solid #9fc4b2;border-radius:12px;background:white;color:var(--ink11);font-size:16px}
+#appointments>div{min-width:0}
+.week11{background:white;border-radius:15px;overflow:hidden;border:1px solid var(--edge11)}
+.week11>div{display:grid;grid-template-columns:1.2fr .9fr 1.15fr;padding:8px 12px;gap:5px;align-items:center;font-size:14px;text-align:center}
+.week11>div:first-child{background:var(--ink11);color:white;padding-block:13px}
+.week11>div+div{border-top:1px solid var(--edge11)}
+.week11 button{font-size:13px;padding:6px 3px}
+#book input[type=checkbox]{width:18px;min-height:18px;vertical-align:middle}
+@media(max-width:650px){.quick11 a{flex:auto;font-size:13px;text-align:center;padding:9px 5px}.week11>div{font-size:12px;padding:6px}.week11 button{font-size:12px}.detail .reserve{padding:13px}.detail .reserve>.photo9{max-height:168px}.detail .reserve>svg{display:none}#appointments.schedule9{padding:13px}main .profile{padding:16px}.guide11{padding:15px}main .directory-filters{grid-template-columns:1fr}}
+body .mast{background:linear-gradient(110deg,#e7f5e8,#f9fcf8);color:#124735;border-bottom:1px solid var(--edge11)}
+body .mast .wrap .brand{background:#fff;border:1px solid #dbeade}
+body .mast .mast-center .btn{background:#12684e;color:white;border:0;min-height:42px}
+body .mast .mast-center .btn svg{color:white}
+body .mast .wrap .jump9,body .mast .wrap #lang,body .mast .toplinks6>a:not(.network9){color:#154a39}
+body .quick11{padding:0;box-shadow:none;margin:0 0 20px;min-height:0;border:none}
+body .quick11 a{display:flex;justify-content:center;align-items:center}
+body .quick11 a:last-child{color:white}
+body #appointments:not([data-ready11]){display:none}
+body .schedule9 .week11 button:disabled{opacity:.55;cursor:default}
+@media(max-width:650px){body .mast .wrap{gap:5px;padding-block:8px}body .mast .mast-center{gap:4px}body .mast .wrap .jump9{font-size:12px}body main .page-title{margin:5px 0 12px;padding:14px}body main .content:has(.page-title){padding-top:18px}body main .page-title .crumbs{font-size:12px}body .quick11{margin-bottom:14px}}
+#appointments .week11>div:first-child b{color:#fff}
+body:has(#appointments) .wa6{transition:opacity .2s}
+body.hideWa11 .wa6{opacity:0;pointer-events:none;visibility:hidden}
+`
+ document.head.append(css)
 }
 const preview=document.body.hasAttribute('data-preview')
 const page=document.body.dataset.page
@@ -1304,11 +1360,13 @@ function bookingOnPages9(root,selected,item){
  const service=fixed.exam||fixed.department
  const chooseDoctor=doctor?'<p><b>'+esc(doctor.title)+'</b><br>'+esc(doctor.schedule)+'</p>':
  '<label>الطبيب لتنسيق الموعد (اختياري)<select name="physician"><option value="">دون تحديد طبيب</option>'+rows.filter(d=>item?.type!=='clinic'||d.clinicId===item.id).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.title)+' · '+esc(d.category)+'</option>').join('')+'</select></label>'
- const choices=(!service||selected==='clinics'||item?.type==='clinic')?chooseDoctor:''
+ const choices=doctor||selected==='clinics'||item?.type==='clinic'?chooseDoctor:''
  root.innerHTML='<form autocomplete="off"><h3>تنسيق موعد عبر واتساب</h3>'+(service?'<p>'+esc(service)+'</p>':'')+choices+
- '<div class="fields"><label>اليوم المفضّل<input name="date" type="date" min="'+date()+'" required></label><label>الوقت بتوقيت صنعاء<input name="time" type="time" required></label></div><p class="schedule-note" role="status"></p><p>تتضمن الرسالة اليوم والوقت فقط. يمكنك توضيح الخدمة في المحادثة. لا ترسل تقارير أو رموزاً سرية.</p><output aria-live="polite"></output><button class="btn" type="submit">متابعة إلى واتساب</button><p>اضغط إرسال في واتساب وانتظر تأكيد المركز. للتواصل هاتفياً <a href="tel:+967780000254"><bdi>780000254</bdi></a></p></form>'
+ '<div class="fields"><label>اليوم المفضّل<input name="date" type="date" min="'+date()+'" required></label><label>الوقت بتوقيت صنعاء<input name="time" type="time" required></label></div><p class="schedule-note" role="status"></p><p>تُرسل بيانات الموعد فقط، وإضافة اسم الخدمة أو الطبيب اختيارية. لا ترسل تقارير أو رموزاً سرية.</p><output aria-live="polite"></output><button class="btn" type="submit">متابعة إلى واتساب</button><p>اضغط إرسال في واتساب وانتظر تأكيد المركز. للتواصل هاتفياً <a href="tel:+967780000254"><bdi>780000254</bdi></a></p></form>'
  const form=root.querySelector('form'),out=form.querySelector('output')
  const fields=form.elements
+ const subject=doctor?doctor.title:service
+ if(subject)form.querySelector('output').insertAdjacentHTML('beforebegin','<label><input type="checkbox" name="include11"> إضافة '+esc(subject)+' إلى رسالة واتساب</label>')
  function update(){
   const d=doctor||rows.find(row=>row.id===fields.namedItem('physician')?.value)
   const day=fields.namedItem('date').value,time=fields.namedItem('time').value
@@ -1316,7 +1374,7 @@ function bookingOnPages9(root,selected,item){
   const past=day&&time&&Date.parse(day+'T'+time+':00+03:00')<=Date.now()
   form.querySelector('.schedule-note').textContent=d&&!doctor?d.schedule||'يرجى تأكيد أيام الاستقبال مع المركز.':''
   out.textContent=past?'اختر موعداً في المستقبل.':error||'ستفتح مسودة رسالة إلى المركز قبل الإرسال.'
-  return !error&&!past&&day&&time?'السلام عليكم، أود الاستفسار عن توفر موعد يوم '+day+' الساعة '+time+' بتوقيت صنعاء. هل يمكن تأكيد الموعد؟':''
+  return !error&&!past&&day&&time?'السلام عليكم، أود الاستفسار عن توفر موعد '+(fields.namedItem('include11')?.checked?'لدى '+subject+' ':'')+'يوم '+day+' الساعة '+time+' بتوقيت صنعاء. هل يمكن تأكيد الموعد؟':''
  }
  form.oninput=form.onchange=update
  form.onsubmit=ev=>{
@@ -1329,6 +1387,12 @@ function bookingOnPages9(root,selected,item){
 function makeForm(root,k,selected='',item){
  if(onPages9&&k==='booking')return bookingOnPages9(root,selected,item)
  if(onPages9){
+  const messages={'home-visit':'ترتيب زيارة منزلية','request-report':'طريقة استلام نسخة من تقريري',track:'متابعة طلب سابق',results:'الاستعلام عن جاهزية النتائج',survey:'تقييم زيارتي للمركز',complaints:'تقديم شكوى أو مقترح',careers:'الاستفسار عن فرص العمل'}
+  if(messages[k]){
+   const num=['request-report','results'].includes(k)?'776655889':'780000254'
+   root.innerHTML='<section class="channel11"><h2>'+messages[k]+'</h2><p>تواصل مع الفريق لتنسيق طلبك. لا ترسل تقارير أو رموز تحقق. لا تعرض هذه الصفحة سجلات المرضى أو حالة الطلب مباشرة.</p><div class="actions"><a class="btn" href="https://wa.me/'+(config10.whatsapp||'967780000254')+'?text='+encodeURIComponent('السلام عليكم، أود '+messages[k])+ '">تواصل عبر واتساب</a><a class="outline" href="tel:+967'+num+'">اتصال · '+num+'</a></div></section>'
+   return
+  }
   const reports=['request-report','results'].includes(k)
   root.innerHTML='<section class="panel"><h2>التواصل مع '+(reports?'قسم التقارير':'خدمة العملاء')+'</h2><p>الإرسال الإلكتروني لهذه الخدمة غير متاح على هذا الموقع حالياً. يرجى الاتصال بالمركز. لا تضع بياناتك الشخصية أو رموزك في رسائل عامة.</p><a class="btn" href="tel:+967'+(reports?'776655889':'780000254')+'">اتصال · '+(reports?'776655889':'780000254')+'</a></section>'
   return
@@ -1433,18 +1497,126 @@ function makeForm(root,k,selected='',item){
   finally{if(form.isConnected)submit.disabled=false}
  }
 }
+const guides11={"abr": ["هل الطلب لفحص أذن واحدة أم كلتيهما؟", "أحضر نتائج فحص السمع السابق، واذكر عمر الطفل عند التنسيق. اسأل الفريق كيف يرتّب وقت الفحص بما يناسب نوم الطفل.", "اطلب توضيح نتيجة كل أذن وما إذا كانت هناك حاجة إلى تقييم سمعي آخر."], "ctg": ["هل المتابعة لمرة واحدة أم على فترات؟", "جهّزي عمر الحمل وموعد المتابعة المطلوب وبطاقة رعاية الحمل. اسألي عن مكان تسليم التخطيط بعد انتهائه.", "تأكدي ممن سيراجع التسجيل وموعد عرضه على فريق الولادة. لا تنتظري رد الحجز عند وجود حالة عاجلة."], "ecg": ["هل المطلوب تخطيط كهربائي أم تصوير للقلب؟", "راجِع الاختصار في الإحالة. يشير ECG إلى تخطيط كهرباء القلب، بينما يشير Echo إلى تصويره بالموجات الصوتية. أحضر التخطيط السابق إن وجد.", "احتفظ بنسخة من الرسم مع التاريخ لتسهيل مقارنته عند المتابعة."], "eeg": ["هل يشترط التسجيل أثناء النوم؟", "اقرأ وصف التخطيط في الطلب للفريق، خصوصاً إن وردت كلمة «نوم». اطلب تعليمات النوم والأدوية من القسم قبل الزيارة ولا تغيّر روتينك من تلقاء نفسك.", "دوّن أي أحداث لاحظتها أثناء التسجيل واسأل عن طريقة تسليم التقرير لطبيب الأعصاب."], "emg": ["ما الفرق بين دراسة العصب وتخطيط العضلة؟", "تدرس اختبارات التوصيل انتقال الإشارة عبر العصب، بينما يسجل التخطيط نشاط العضلة. أحضر الطلب ليتحقق القسم من الجزء المطلوب والجهة اليمنى أو اليسرى.", "اسأل عن الأعصاب والعضلات التي شملها التقرير وعن علاقته بالأعراض التي وصفتها لطبيبك."], "endoscopy": ["هل التنظير علوي أم للقولون؟", "اطلب من وحدة المناظير تعليمات مكتوبة لنوع الإجراء ووقت الحضور. ناقش الأدوية وخطة المغادرة والحاجة إلى مرافق قبل الموعد.", "إذا أُخذت خزعة، اسأل عن رقم العينة وموعد تقرير الأنسجة بشكل منفصل عن تقرير المنظار."], "pathology": ["هل تحتاج إلى أخذ خزعة أم مراجعة عينة سابقة؟", "إذا كانت لديك شرائح أو قوالب شمعية من مختبر آخر، اتصل بالقسم لمعرفة ما يلزم للمراجعة وكيفية تسليمها مع التقرير الأصلي.", "احتفظ برقم الحالة واسأل عن وجود تقرير تكميلي للصبغات أو الفحوص المطلوبة لاحقاً."], "pft": ["أي قياسات للتنفس طلب الطبيب؟", "اطلب توضيح ما إذا كان الطلب يتضمن قياساً قبل استخدام بخاخ وبعده. أعطِ الفريق أسماء البخاخات وتوقيت آخر جرعة، واتبع تعليماته بشأنها.", "راجع مع الطبيب جودة المحاولات والقياسات التي يمكن مقارنتها بالزيارة السابقة."], "blood": ["هل يشمل الطلب العدّ التفريقي؟", "إذا ورد CBC مع Differential، اذكر البندين عند الاستفسار. أحضر تعداد الدم السابق وتاريخه إذا كان الهدف متابعة تغيّر الخلايا.", "راجع مع الطبيب الهيموغلوبين والكريات والصفائح كلّاً على حدة، باستخدام المجال المرجعي في التقرير."], "chemistry": ["هل يلزم تحديد وقت آخر وجبة؟", "حدّد إن كان الطلب يذكر سكراً صائماً أو عشوائياً أو بعد الأكل. اطلب توقيت سحب كل عينة من المختبر بدل افتراض تحضير واحد لكل التحاليل.", "احتفظ بوقت السحب ووحدة القياس بجانب النتيجة عند مقارنتها بتحليل سابق."], "histology": ["من أي موضع أُخذت العينة؟", "سلّم إحالة الطبيب وأي تقرير للعملية أو المنظار. عند تعدد العينات اطلب من المختبر مطابقة كل رقم مع الموضع المسجّل في الإحالة.", "اسأل إن كان التقرير يشمل جميع المواضع أو أن جزءاً من الفحص ما زال قيد المراجعة."], "hormones": ["هل يرتبط التحليل بساعة أو يوم محدد؟", "اقرأ اسم الهرمون كاملاً للقسم. اذكر أي توقيت كتبه الطبيب، مثل ساعة صباحية أو يوم معين من الدورة، لتحديد موعد السحب المناسب.", "دوّن وقت السحب والظروف التي حدّدها الطبيب لتكون متاحة عند مراجعة النتيجة."], "immunity": ["ما اسم الجسم المضاد أو المؤشر المطلوب؟", "أظهر للمختبر الاسم والاختصار والفئة إن ذُكرت، مثل IgG أو IgM. تأكد من البنود المطلوبة إذا كانت الإحالة تضم مجموعة تحاليل.", "اسأل عن طريقة عرض النتيجة، كقيمة رقمية أو وصف نوعي، وراجع دلالتها مع الطبيب."], "microbiology": ["ما نوع العينة المطلوبة للمزرعة؟", "تختلف تعليمات الجمع باختلاف مصدر العينة. اطلب الوعاء المناسب والمهلة المحددة للتسليم، وأبلغ الفريق عن أي مضاد حيوي تستعمله.", "تحقق مما إذا كان التقرير أولياً أم نهائياً، وهل أُرفقت نتيجة اختبار الحساسية إن طُلب."], "oncology": ["هل التحليل لمتابعة مؤشر محدد؟", "أحضر اسم المؤشر كما في الإحالة ونتائجه السابقة مع تواريخها لتسهيل المتابعة لدى الطبيب المعالج.", "ناقش تغير المؤشر مع الطبيب في ضوء بقية الفحوصات. لا تستنتج التشخيص من قراءة منفردة."], "specialized": ["هل يلزم تنسيق مسبق لاستقبال العينة؟", "جهّز الاسم العلمي ورمز الفحص والجهة التي طلبته. تأكد من يوم استقبال العينة وشروط نقلها قبل ترتيب رحلتك.", "اطلب رقم التتبع والمدة التقديرية لإنجاز كل بند واسأل عن طريقة الحصول على أي ملحق للتقرير."], "4d": ["هل المطلوب تصوير محدد ضمن متابعة الحمل؟", "اذكري أسبوع الحمل والغرض من الإحالة عند الاتصال. أحضري تقرير المتابعة الأخير واسألي عن نطاق الفحص والصور التي يمكن تسلّمها.", "اسألي عمّا أمكن رؤيته في الجلسة وما إذا كان الطبيب يوصي بمتابعة إضافية."], "ct": ["هل يذكر الطلب استخدام مادة تباين؟", "حدّد المنطقة المطلوبة، وأبلغ قسم الأشعة بأي تفاعل سابق مع مواد التباين. تحقّق من الحاجة إلى تحاليل حديثة قبل الحضور.", "اسأل عن طريقة الحصول على المقاطع الأصلية مع التقرير لمراجعتها لدى الطبيب المحيل."], "dental": ["هل يحتاج طبيب الأسنان إلى تصوير فك كامل أم منطقة محددة؟", "أحضر مخطط الأسنان أو رقم السن والجهة المطلوبة. اسأل طبيب الأسنان عن صيغة الملفات التي يحتاجها للتخطيط للإجراء.", "تأكد من إمكانية فتح ملفات الصور لدى العيادة المحيلة، خصوصاً عند طلب ملفات DICOM."], "dexa": ["هل هذه أول زيارة لقياس كثافة العظم؟", "إذا كان الهدف متابعة التغير، أحضر تقرير القياس السابق الذي يبيّن المواضع المفحوصة وتاريخ القياس واسم الجهاز إن توفر.", "اسأل عن قابلية مقارنة كل موضع بقياسه السابق وعن موعد المتابعة الذي يراه الطبيب مناسباً."], "doppler": ["هل الطلب لدراسة الشرايين أم الأوردة؟", "حدّد الوعاء أو الطرف والجهة كما وردت في الطلب. إذا كانت الدراسة لمتابعة إجراء سابق، أحضر تقريره وتاريخه.", "تأكد أن التقرير يحدد الجهة والأوعية التي شملتها الدراسة قبل عرضه على الطبيب."], "echo": ["هل المطلوب إيكو متابعة لصمام أو لوظيفة القلب؟", "أحضر آخر تقرير إيكو وأي تقرير متعلق بجراحة قلب سابقة. اقرأ نوع الإيكو المطلوب للقسم لتأكيد توفره والتحضير له.", "اطلب من الطبيب شرح القياسات التي تغيّرت وما تعنيه بالنسبة لخطة المتابعة."], "mammography": ["هل التصوير دوري أم لاستكمال تقييم سابق؟", "أحضري الصور السابقة نفسها مع التقارير إن أمكن. اذكري للقسم أي تصوير إضافي أو لقطات خاصة طلبها الطبيب.", "راجعي التوصية المكتوبة في نهاية التقرير واسألي عن موعد أي صور تكميلية مطلوبة."], "mri": ["هل لديك جهاز مزروع أو معدن داخل الجسم؟", "أخبر فريق الرنين قبل تحديد الموعد وأحضر بطاقة الجهاز أو بيانات الطراز ليقيّم الفريق ملاءمته. اذكر أيضاً إذا كان البقاء في حيز ضيق يزعجك.", "اطلب نسخة الصور والتقرير، وحدّد مع الطبيب أي صور سابقة يحتاج إليها للمقارنة."], "ultrasound": ["هل التصوير للبطن أم للحوض أم لعضو آخر؟", "اقرأ اسم العضو للقسم قبل الحضور واسأل تحديداً عن الأكل والشرب وامتلاء المثانة، فالتعليمات تختلف حسب موضع التصوير.", "اسأل عن الأعضاء التي أمكن تقييمها وأي ملاحظة تخص استكمال الصور."], "xray": ["ما الجهة والوضعيات المطلوبة؟", "إذا كان الطلب يخص مفصلاً أو طرفاً، تأكد من الجهة ومن وجود طلب للتصوير أثناء الوقوف. أخبر الفريق إن كان اتخاذ الوضعية صعباً عليك.", "احتفظ بالصور السابقة والجديدة مرتبة بالتاريخ، خصوصاً في زيارات متابعة الكسور."]}
+const pages11={
+ archive:['تصفّح أخبار المركز','استخدم البحث بكلمة من العنوان أو اختر تاريخ النشر. للاطلاع على المواد المرئية افتح قسم الفيديوهات.','videos','مكتبة الفيديو'],
+ conferences:['اللقاءات العلمية','تجد هنا إعلانات المشاركات العلمية عند اعتمادها. للاستفسار عن لقاء محدد اذكر اسمه وتاريخه واطلب معلومات الحضور والتسجيل.','contact','استفسر عن فعالية'],
+ studies:['للباحثين والطلاب','لطلب مرجع علمي، اذكر عنوان الدراسة والباحث وسنة النشر إن توفرت. لا ترسل معلومات مرضى أو تقارير شخصية ضمن الطلب.','contact','طلب مرجع علمي'],
+ media:['تابع مستجدات المأمون','راجع تاريخ كل إعلان قبل الاعتماد على تفاصيله. للاستفسار عن موعد خدمة أو توفر فحص انتقل إلى دليل الخدمات.','services','تصفّح الخدمات'],
+ videos:['شاهد وتعرّف إلى المركز','اختر مقطعاً من المكتبة. ويمكنك متابعة المواد الجديدة على قناة المركز على يوتيوب.','https://www.youtube.com/@almamooncenter','قناة المأمون'],
+ packages:['قارن بنود الباقة','اطلب قائمة الفحوصات المشمولة والسعر الإجمالي وفترة العرض. اسأل عن عدد الزيارات اللازمة وموعد استلام آخر نتيجة قبل اعتماد الحجز.','laboratory','دليل التحاليل'],
+ about:['خطّط لزيارتك','يقع المركز في صنعاء، شارع تعز، جولة تعز. للاستعلام عن فحص جهّز اسمه كما ورد في طلب الطبيب. ولزيارة عيادة اختر التخصص وراجع جدول الطبيب.','contact','العنوان ووسائل التواصل'],
+ privacy:['الخصوصية عند طلب موعد','يفتح زر واتساب مسودة يمكنك مراجعتها قبل الإرسال. تجنّب مشاركة التقارير أو صور الهوية أو رموز الاستلام في المحادثات العامة.','contact','الاستفسار عن الخصوصية'],
+ cookies:['حفظ تعديلات الإدارة','تُحفظ مسودات محرر الموقع في متصفح الجهاز. قد يؤدي حذف بيانات الموقع إلى فقدها، لذلك احتفظ بنسخة احتياطية قبل مسحها.','privacy','سياسة الخصوصية'],
+ terms:['طلبات الحجز والتعديل','اختيار وقت الزيارة يعبّر عن رغبتك. انتظر تأكيد المركز قبل الحضور، وتواصل معه إذا أردت تعديل الموعد أو إلغاءه.','contact','تواصل مع المركز'],
+ contact:['قبل التواصل','للحجز جهّز اسم الخدمة واليوم المفضل. للعيادات اختر الطبيب أولاً لتتعرف على أيام استقباله. احتفظ برقم الطلب لمتابعته مع موظف الاستقبال.','clinics','مواعيد الأطباء'],
+ booking:['اختر مسار الحجز','للفحوصات، اختر الخدمة والتاريخ من جدول المركز. لمراجعة طبيب، اذهب إلى دليل العيادات وحدّد التخصص ويوم الاستقبال.','clinics','حجز عيادة'],
+ 'e-services':['الوصول إلى الخدمة المناسبة','إذا كنت تحجز للمرة الأولى فاختر حجز موعد. لطلب سابق استخدم متابعة الطلب، ولنسخة إضافية من تقريرك اختر طلب تقرير.','track','متابعة طلب سابق'],
+ sitemap:['اختصارات الزيارة','تصفّح الفحوصات بحسب القسم أو انتقل إلى دليل الأطباء لاختيار عيادة. تتوفر معلومات الاتصال والموقع من صفحة التواصل.','services','فتح دليل الخدمات']
+}
+function enrich11(fields,d){
+ const guide=guides11[page.split('/')[1]],extra=pages11[page]
+ if(!guide&&!extra)return
+ const box=document.createElement('section')
+ box.className='guide11'
+ box.innerHTML=guide?'<small>دليل المراجع</small><h2></h2><p></p><strong>عند مراجعة النتيجة</strong><p></p>':'<h2></h2><p></p><a class="outline" href="'+extra[2]+(extra[2].startsWith('https')?'':'.html')+'">'+extra[3]+' ←</a>'
+ if(guide)$('.detail>section').append(box)
+ else ($('#dynamic')||$('#baseline')||$('main .content')).before(box)
+ box.querySelectorAll('h2,p').forEach((node,i)=>{
+  const key='t'+(9100+i),initial=(guide||extra)[i],set=v=>node.textContent=v
+  set(d.edits[page]?.[key]??initial)
+  fields.push({scope:page,key,type:'t',label:'دليل المراجع',initial,node,set})
+ })
+}
+function week11(){
+ return Array.from({length:7},(_,i)=>{
+  const dt=new Date(Date.now()+10800000+i*86400000)
+  return {iso:dt.toISOString().slice(0,10),day:(dt.getUTCDay()+1)%7}
+ })
+}
+function doctor11(d){
+ const list=week11().filter(x=>d.weekdays?.includes(x.day))
+ return list.length?'<div class="dates11" aria-label="اختيار يوم استقبال الطبيب">'+list.map(x=>'<button type="button" data-item="'+esc(d.id)+'" data-date11="'+x.iso+'">'+days[x.day]+'<small>'+x.iso.slice(5).replace('-',' / ')+'</small></button>').join('')+'</div>':''
+}
 function schedule9(){
- const day=$('#day9'),special=$('#special9'),area=$('#roster9')
- if(!day||!special||!area)return
- const today=(new Date(Date.now()+10800000).getUTCDay()+1)%7
- day.innerHTML=days.map((d,i)=>'<option value="'+i+'" '+(today===i?'selected':'')+'>'+d+'</option>').join('')
- special.innerHTML='<option value="">كل العيادات</option>'+options(names('clinic').sort((a,b)=>a.localeCompare(b,'ar')))
- function render9(){
-  const doctors=of('doctor').filter(r=>r.weekdays?.includes(+day.value)&&(!special.value||r.category===special.value))
-  area.innerHTML=doctors.length?'<table><caption>جدول '+days[+day.value]+' · '+doctors.length+' من الأطباء</caption><tbody>'+doctors.map(r=>'<tr><td><strong>'+esc(r.title)+'</strong><small>'+esc(r.category)+'</small><span>'+esc(r.schedule)+'</span></td><td><button class="outline" data-item="'+esc(r.id)+'">حجز</button></td></tr>').join('')+'</tbody></table>':'<p>لا يوجد جدول منشور لهذا الاختيار. جرّب يوماً آخر أو تواصل مع الحجز.</p>'
+ if(typeof window==='undefined')return
+ const root=$('.schedule9')
+ if(!root)return
+ const jump=$('.jump9')
+ if(page==='clinics'){
+  root.remove()
+  $('#roster').style.scrollMarginTop='115px'
+  if(jump){jump.href='#roster';jump.textContent='مواعيد الأطباء ↓'}
+  return
  }
- day.onchange=special.onchange=render9
- render9()
+ const services=Object.keys(pages).filter(k=>/^(departments|laboratory|radiology)\//.test(k))
+ const dynamic=records.filter(x=>['department','lab','scan','package'].includes(x.type))
+ const isDetail=services.includes(page)
+ const enabled=isDetail||['','services','laboratory','radiology','departments','booking','packages','e-services','home-visit'].includes(page)
+ if(!enabled){
+  root.remove()
+  if(jump){jump.href='services.html#appointments';jump.textContent='حجز خدمة ↓'}
+  return
+ }
+ root.dataset.ready11='1'
+ const title=$('main h1')?.textContent.trim()
+ const options11=services.map(k=>'<option value="'+k+'" '+(page===k?'selected':'')+'>'+esc(page===k?title:pages[k])+'</option>').join('')
+ const more=dynamic.map(r=>'<option value="@'+esc(r.id)+'">'+esc(r.title)+'</option>').join('')
+ const intro=root.firstElementChild
+ intro.querySelector('h2').textContent='جدول حجز خدمات المركز'
+ const note=intro.querySelector('p:not([data-hours])')
+ if(note)note.textContent='اختر اليوم ثم حدّد الوقت بتوقيت صنعاء. يختلف توفر الفحوصات بحسب القسم، ويؤكد المركز الموعد بعد التواصل.'
+ const btn=intro.querySelector('[data-book]')
+ intro.insertBefore(document.createElement('label'),intro.querySelector('.actions')).outerHTML='<label class="pick11">الخدمة المطلوبة<select id="service11">'+(['departments','laboratory','radiology','packages','home-visit'].includes(page)?'<option value="'+page+'">'+esc(pages[page])+'</option>':isDetail?'':'<option value="">اختر الفحص أو التحليل</option>')+options11+more+'</select></label>'
+ const panel=root.lastElementChild
+ panel.innerHTML='<div class="week11"><div><b>اليوم</b><b>التاريخ</b><b>طلب موعد</b></div>'+week11().map((x,i)=>'<div><span>'+days[x.day]+(i?'':' • اليوم')+'</span><time dir="ltr" datetime="'+x.iso+'">'+x.iso.slice(5).split('-').reverse().join(' / ')+'</time><button data-date11="'+x.iso+'">اختر الوقت</button></div>').join('')+'</div>'
+ function sync(){
+  const val=$('#service11').value
+  for(const b of [btn,...panel.querySelectorAll('button')]){
+   delete b.dataset.book;delete b.dataset.item;b.disabled=!val
+   if(val.startsWith('@'))b.dataset.item=val.slice(1)
+   else b.dataset.book=val
+  }
+ }
+ $('#service11').onchange=sync;sync()
+ if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>document.body.classList.toggle('hideWa11',entry.isIntersecting)).observe(root)
+ if(isDetail){
+  const nav=document.createElement('nav')
+  nav.className='quick11';nav.setAttribute('aria-label','أقسام الخدمة')
+  $('.detail').id='info11';$('.guide11').id='visit11'
+  nav.innerHTML='<a href="#info11">عن الفحص</a><a href="#visit11">دليل الزيارة</a><a href="#appointments">جدول الحجز ↓</a>'
+  $('.detail').before(nav)
+ }
+}
+function finish11(){
+ if(!preview)return
+ if($('.mast-center .btn')&&($('#service11')||page==='clinics'))$('.mast-center .btn').href=page==='clinics'?'#roster':'#appointments'
+ if(page==='booking'&&$('#request')&&$('#service11')){
+  $('#request').innerHTML='<a class="btn" href="#appointments">اختر خدمة ووقت الزيارة ↓</a>'
+ }
+ if(page==='clinics'){
+  const pick=$('#specialty')
+  const updateURL=()=>history.replaceState(null,'',location.pathname+location.search+(pick.value?'#clinic-'+encodeURIComponent(pick.selectedOptions[0].textContent):'#roster'))
+  pick.addEventListener('change',updateURL)
+  $('#clear-directory').addEventListener('click',updateURL)
+  for(const a of document.querySelectorAll('[data-specialty]'))a.addEventListener('click',e=>{e.preventDefault();updateURL();$('#roster').scrollIntoView()})
+  if(location.hash.startsWith('#clinic-'))$('#roster').scrollIntoView()
+ }
+ for(const a of document.querySelectorAll('a[href^="/"]')){
+  const src=a.getAttribute('href').slice(1),[k,h]=src.split('#')
+  if(Object.hasOwn(pages,k))a.href=(k.replaceAll('/','-')||'index')+'.html'+(h?'#'+h:'')
+ }
+ if(page==='clinics'){
+  for(const a of document.querySelectorAll('a[href="#appointments"]'))a.href='#roster'
+  if(location.hash==='#appointments')$('#roster').scrollIntoView()
+ }
+ for(const b of document.querySelectorAll('[data-book="clinics"]')){b.removeAttribute('data-book');b.onclick=()=>location.assign('clinics.html#roster')}
+ const jump=location.hash.slice(1)
+ if(jump.startsWith('profile-')||jump==='appointments'||jump==='roster')document.getElementById(jump)?.scrollIntoView()
+ const feed=$('#dynamic')
+ if(feed&&!feed.textContent.trim()&&['studies','conferences','packages','videos','media','archive'].includes(page)&&!feed.children.length){
+  feed.innerHTML='<p class="empty11">'+({studies:'لم تُنشر دراسات في هذا القسم بعد.',conferences:'لا توجد مشاركات منشورة حالياً.',packages:'لا توجد باقات معلنة حالياً. يمكنك طلب فحص منفرد من الجدول أدناه.',videos:'يمكنك متابعة مقاطع المركز عبر قناة يوتيوب.',media:'لا توجد أخبار منشورة حالياً.',archive:'لا توجد أخبار مؤرشفة حالياً.'})[page]+'</p>'
+ }
 }
 function display(){
  for(const node of document.querySelectorAll('[data-topic9]')){
@@ -1480,7 +1652,7 @@ function display(){
    $('#matches-count').textContent=visible.length?'عدد الأطباء المعروضين '+visible.length+' من '+doctors.length:'لا توجد نتائج مطابقة. عدّل البحث أو تواصل مع خدمة العملاء.'
    $('#team').innerHTML=visible.map(d=>{
     const initials=d.title.replace(/^د\.\s*/,'').split(/\s+/).slice(0,2).map(x=>x[0]).join(' ')
-    return '<article class="profile" id="profile-'+esc(d.id)+'"><div class="profile-header">'+(image(d)||'<div class="monogram" aria-hidden="true">'+esc(initials)+'</div>')+'<div><small>'+esc(d.category)+'</small><h2>'+esc(d.title)+'</h2></div></div><p>'+esc(d.summary||d.category)+'</p>'+(d.text?'<p>'+esc(d.text)+'</p>':'')+'<div class="timing"><b>'+glyph('clock',16)+' مواعيد الاستقبال</b><p>'+esc(d.schedule||'للاستعلام تواصل مع المركز')+'</p>'+(!d.weekdays?.length?'<small>يرجى تأكيد أيام الاستقبال هاتفياً.</small>':'')+'</div><button class="btn" data-item="'+esc(d.id)+'">'+glyph('booking',17)+' احجز موعداً</button></article>'
+    return '<article class="profile" id="profile-'+esc(d.id)+'"><div class="profile-header">'+(image(d)||'<div class="monogram" aria-hidden="true">'+esc(initials)+'</div>')+'<div><small>'+esc(d.category)+'</small><h2>'+esc(d.title)+'</h2></div></div><p>'+esc(d.summary||d.category)+'</p>'+(d.text?'<p>'+esc(d.text)+'</p>':'')+'<div class="timing"><b>'+glyph('clock',16)+' مواعيد الاستقبال</b><p>'+esc(d.schedule||'للاستعلام تواصل مع المركز')+'</p>'+(!d.weekdays?.length?'<small>يرجى تأكيد أيام الاستقبال هاتفياً.</small>':'')+doctor11(d)+'</div><button class="btn" data-item="'+esc(d.id)+'">'+glyph('booking',17)+' احجز موعداً</button></article>'
    }).join('')
   }
   $('#specialty').onchange=$('#weekday').onchange=$('#doctor-query').oninput=renderRoster
@@ -1602,7 +1774,7 @@ async function init(){
   records=merged10(config10).filter(x=>x.approved)
   records=records.filter(x=>x.type!=='doctor'||records.some(c=>c.type==='clinic'&&c.id===x.clinicId))
  }
- if(page==='editor'&&onPages9){$('#console').innerHTML='<a class="btn" href="control.html">فتح لوحة تحرير الموقع</a>';return}
+ if(['admin','editor'].includes(page)&&onPages9){$('#console').innerHTML='<div class="guide11"><h2>إدارة محتوى المركز</h2><p>عدّل الصفحات والصور وجداول الأطباء، وراجع التغييرات قبل تنزيل ملف النشر. يتطلب رفع التعديلات حساباً مخولاً في GitHub.</p><a class="btn" href="./control.html">فتح لوحة التحكم</a></div>';$('.schedule9')?.remove();return}
  if(page==='admin'||page==='editor'){
   if(preview){$('#console').textContent=onPages9?'لوحة الإدارة تحتاج إلى خادم خاص بالمركز. لا تدخل بيانات الموظفين في الموقع العام.':'بعد تشغيل الخادم افتح /'+page+' وسجّل الدخول بحساب مخوّل.';return}
   await import('./dashboard.js');return
@@ -1618,7 +1790,14 @@ async function init(){
    else prompt('انسخ رابط المقال',url)
    return
   }
+  if(page==='clinics'&&!el.dataset.item){$('#roster').scrollIntoView();return}
+  if(!el.dataset.book&&!el.dataset.item&&!$('#service11')&&onPages9){location.assign('services.html#appointments');return}
+  if(!el.dataset.book&&!el.dataset.item&&$('#service11')){$('#appointments').scrollIntoView();$('#service11').focus({preventScroll:true});return}
   makeForm($('#book section'),'booking',el.dataset.book,records.find(x=>x.id===el.dataset.item))
+  if(el.dataset.date11){
+   const f=$('#book input[name="date"]')
+   if(f){f.value=el.dataset.date11;f.dispatchEvent(new Event('input',{bubbles:true}))}
+  }
   $('#book').showModal()
  })
  if($('#request'))makeForm($('#request'),page)
@@ -1661,11 +1840,13 @@ async function boot10(){
  try{if(window.parent!==window&&location.search.includes('studio10'))manager=window.parent.centerPreview}catch{}
  try{config10=manager?validate10(manager.read()):await online10()}catch(err){console.warn('Public content unavailable',err.message)}
  const fields=paint10(config10,page)
+ enrich11(fields,config10)
  if(config10.whatsapp)for(const a of document.querySelectorAll('a[href^="https://wa.me/"]')){
   a.href='https://wa.me/'+config10.whatsapp
   if(!a.classList.contains('wa6'))a.textContent='حجز واتساب · '+config10.whatsapp
  }
  await init()
+ finish11()
  if(manager)manager.loaded(window,page,fields)
 }
 boot10()
