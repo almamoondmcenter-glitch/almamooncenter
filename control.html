@@ -159,7 +159,7 @@ function home12(){
  out.textContent=missing.size?'راجع '+[...missing].join('، '):'استجابت جميع صفحات HTML المحلية • '+todo.size
  ev.target.disabled=false
  }
- if(secure)fetch('/metrics').then(r=>r.json()).then(m=>{if(get('metrics12'))get('metrics12').textContent=m.error||'مشاهدات الصفحات '+m.views+' • الحجوزات '+m.bookings+' • طلبات المراجعة '+m.pending}).catch(()=>toast('تعذرت قراءة الإحصائيات'))
+ if(secure)fetch('/metrics').then(r=>r.json()).then(m=>{if(get('metrics12'))get('metrics12').textContent=m.error||(m.dual?'يلزم اعتماد شخص ثانٍ • ':'')+'مشاهدات الصفحات '+m.views+' • الحجوزات '+m.bookings+' • طلبات المراجعة '+m.pending+' • إشعارات معلقة '+m.delivery.pending+' • تحتاج تدخلاً '+m.delivery.blocked+' • قنوات مهيأة '+(m.delivery.channels.join('، ')||'لا توجد')}).catch(()=>toast('تعذرت قراءة الإحصائيات'))
 }
 function theme12(){
  const t=data.studio?.theme||{},html=[['primary','الأزرار','#11654b'],['accent','العناوين','#134d3d'],['bg','خلفية الموقع','#ffffff']].map(([k,v,c])=>'<label>'+v+'<input type="color" name="'+k+'" value="'+e(t[k]||c)+'"></label>').join('')
@@ -474,7 +474,7 @@ else{
  for(const item of document.querySelectorAll('#export>.note,#export>.row a,#export>ol'))item.hidden=true
  for(const item of document.querySelectorAll('#export>h3'))if(item.textContent.includes('حدّث الموقع'))item.hidden=true
  get('logout10').onclick=async()=>{try{await post10('/session',{logout:true})}finally{location.reload()}}
- get('login10').insertAdjacentHTML('afterend','<a class="link" href="admin.html">الاستقبال ولوحة التشغيل</a><p>لاستعادة الدخول تواصل مع مدير النظام للتحقق من هويتك وإعادة تعيين كلمة المرور.</p>')
+ get('login10').insertAdjacentHTML('afterend','<a class="link" href="admin.html">الاستقبال ولوحة التشغيل</a><p>افتح أمان الحساب أسفل النموذج. إذا فقدت تطبيق المصادقة فتواصل مع مدير النظام.</p>')
  get('login10').onsubmit=async ev=>{
   ev.preventDefault()
   try{const auth=await post10('/session',Object.fromEntries(new FormData(ev.target)));get('send10').hidden=!['super','reviewer','manager'].includes(auth.role);get('submit12').hidden=auth.role==='observer';ev.target.reset();await launch();panel(true)}

@@ -1,3 +1,4 @@
+import {credential,recovery} from './recovery.js'
 import {operate,verifyDocument,schedule,lock7,revision,atomic} from './operations.js'
 import {rights} from './grants.js'
 import {titles,actions} from './model.js'
@@ -60,9 +61,10 @@ export default async function handler(req,ctx={}){
   const cookie=req.headers.get('cookie')?.match(/(?:^|; *)sid=([a-f0-9]{64})\b/)?.[1]
   const sid=cookie&&hash(cookie)
   const setCookie=(s,age)=>headers['Set-Cookie']='sid='+s+'; Path=/; Max-Age='+age+'; HttpOnly; SameSite=Strict'+(env.NETLIFY||req.url.startsWith('https:')?'; Secure':'')
+  if(['recovery-email','recovery-confirm'].includes(a))return reply(await recovery(a,p,ip))
   if(a==='login'){
    const user=clean(p.user,64),pass=clean(p.pass,200),u=await get('users',user)
-   const ok=user==='admin'?equal(pass,env.ADMIN_PASSWORD):u&&equal(scryptSync(pass,u.salt,32).toString('hex'),u.digest)
+   const auth=await credential(user,u),ok=auth.match?.(pass)
    if(!ok){await audit('anonymous','login-denied','sessions','');check(false,'تعذر تسجيل الدخول')}
    const secret=user==='admin'?env.ADMIN_TOTP_SECRET:u.mfa
    check(secret||env.LOCAL_ONLY==='1'&&!env.NETLIFY,'يلزم تفعيل المصادقة الثنائية')
@@ -71,7 +73,7 @@ export default async function handler(req,ctx={}){
     check(step!==undefined&&await allow('otp:'+user+':'+step+':',1),'رمز المصادقة غير صالح أو مستخدم')
    }
    const s=token(32)
-   await put('sessions',hash(s),{user,version:u?.salt||hash(env.ADMIN_PASSWORD)})
+   await put('sessions',hash(s),{user,version:auth.version})
    setCookie(s,3600)
    await audit(user,a,'sessions','')
    return reply({role:user==='admin'?'super':u.role,user})
@@ -141,10 +143,11 @@ export default async function handler(req,ctx={}){
   }
   const session=sid&&await get('sessions',sid)
   const user=session?.user,u=user&&await get('users',user)
-  if(!session||Date.now()-session.created>3600000||session.version!==(user==='admin'?hash(env.ADMIN_PASSWORD):u?.salt))return reply({error:'سجّل الدخول من جديد'},401)
+  if(!session||Date.now()-session.created>3600000||session.version!==(await credential(user,u)).version)return reply({error:'سجّل الدخول من جديد'},401)
   if(Date.now()-(session.lastActive||session.created)>900000){await remove('sessions',sid);return reply({error:'انتهت الجلسة بعد الخمول'},401)}
   if(Date.now()-(session.lastActive||session.created)>30000)await put('sessions',sid,{user,version:session.version,lastActive:Date.now()})
   const role=user==='admin'?'super':u.role
+  if(a==='recovery-code')return reply(await recovery(a,p,ip,user))
   if(a==='logout'){await audit(user,'logout','sessions','');await remove('sessions',sid);setCookie('',0);return reply({})}
   const grants=rights(role,u?.grants)
   if(a==='me')return reply({role,user,grants})
@@ -157,7 +160,7 @@ export default async function handler(req,ctx={}){
   if(a==='overview'&&u?.grants)return reply({})
   if(a==='backup'){
    if(role!=='super')return reply({error:'لا تملك الصلاحية'},403)
-   check(equal(clean(p.pass,200),env.ADMIN_PASSWORD),'تحقق من كلمة المرور')
+   check((await credential(user,u)).match(clean(p.pass,200)),'تحقق من كلمة المرور')
    await audit(user,'backup','system','')
    const data=await backup()
    check(data.length<4500000,'استخدم أمر النسخ الاحتياطي على الخادم للملفات الكبيرة')

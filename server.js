@@ -1,3 +1,4 @@
+import {retryPending,health13} from './notifications.js'
 import {pdf} from './security.js'
 import './build.js'
 import {createServer} from 'node:http'
@@ -19,6 +20,16 @@ for(const k of Object.keys(pages)){
 }
 copyFileSync('preview.js','dist/preview.js')
 writeFileSync('dist/control.html',readFileSync('control.html','utf8').replace('<body data-control>','<body data-control data-private>'))
+copyFileSync('account13.js','dist/account13.js')
+for(const file of ['admin','control','editor']){
+ const path='dist/'+file+'.html'
+ writeFileSync(path,readFileSync(path,'utf8').replace('</body>','<script defer src="/account13.js"></script></body>'))
+}
+if(!local)for(const key of ['ADMIN','PATIENT','CENTER','RECOVERY']){
+ if(env[key+'_WEBHOOK']&&(!env[key+'_WEBHOOK'].startsWith('https://')||!(env[key+'_WEBHOOK_SECRET']?.length>=32)))throw Error('Configure HTTPS and signing secret for '+key)
+}
+if(env.RECOVERY_WEBHOOK&&!Object.keys(JSON.parse(env.RECOVERY_ADDRESSES||'{}')).length)throw Error('Configure RECOVERY_ADDRESSES')
+setInterval(()=>retryPending().catch(()=>console.error('Notification job failed')),60000).unref()
 const types={'.png':'image/png','.woff':'font/woff','.mp4':'video/mp4','.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.js':'text/javascript','.css':'text/css','.txt':'text/plain','.xml':'application/xml'}
 const current=async()=>await get('studio','live')||{data:blank10(),rev:null}
 const snapshot=async()=>{
@@ -97,7 +108,7 @@ createServer(async(req,res)=>{
  if(!me.ok||!allowed.has(role))return send(403,{error:'يلزم حساب إدارة مخوّل'})
  if(path==='/metrics'){
  const count=async bucket=>Number((await sql('SELECT COUNT(*) AS n FROM records WHERE bucket=?',bucket))[0].n)
- return send(200,{views:(await sql('SELECT n FROM limits WHERE id=?','pageviews'))[0]?.n||0,bookings:await count('booking'),pending:(await get('studio','review'))?.sha===(await current()).rev?1:0})
+ return send(200,{delivery:await health13(),dual:env.REQUIRE_SECOND_REVIEW==='1',views:(await sql('SELECT n FROM limits WHERE id=?','pageviews'))[0]?.n||0,bookings:await count('booking'),pending:(await get('studio','review'))?.sha===(await current()).rev?1:0})
  }
  if(!post&&path==='/review')return send(200,await get('studio','review')||{})
  if(!post&&path==='/history'){
@@ -120,8 +131,10 @@ createServer(async(req,res)=>{
  return send(200,{ok:true})
  }
  if(!['super','manager','reviewer'].includes(role))return send(403,{error:'أرسل التعديلات للمراجعة. النشر يتطلب مديراً أو مراجعاً.'})
+ const reviewed=await get('studio','review')
+ if(env.REQUIRE_SECOND_REVIEW==='1'&&(!reviewed?.waiting||reviewed.user===user||reviewed.sha!==previous.rev||JSON.stringify(reviewed.data)!==JSON.stringify(data)))return send(403,{error:'يلزم أن يرسل موظف آخر هذه النسخة للمراجعة. اجلبها ثم اعتمدها دون تغيير.'})
  const rev=randomUUID()
- await batch([entries('studioVersions',previous.rev||'initial',{data:previous.data,user}),entries('studio','live',{data,rev,user},true),entries('audit',rev,{user,action:'studio-publish',b:'content',idRef:rev})])
+ await batch([entries('studioVersions',previous.rev||'initial',{data:previous.data,user}),entries('studio','live',{data,rev,user},true),entries('audit',rev,{user,submittedBy:env.REQUIRE_SECOND_REVIEW==='1'?reviewed.user:user,action:'studio-publish',b:'content',idRef:rev})])
  return send(200,{sha:rev})
  }
  let name=path.replace(/^\/|\/$/g,'').replaceAll('/','-')||'index'
