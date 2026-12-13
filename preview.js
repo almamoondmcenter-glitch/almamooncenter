@@ -2,7 +2,7 @@
  notice.className='preview'
  const onPages9=typeof location!=='undefined'&&location.hostname==='almamoondmcenter-glitch.github.io'&&location.pathname.startsWith('/almamooncenter/')
  notice.textContent=onPages9?'الحجز عبر واتساب · تأكيد الموعد من المركز · خدمات الملفات والنتائج الإلكترونية غير مفعّلة هنا':'معاينة محلية • الإرسال والإدارة يتطلبان تشغيل الخادم'
- document.body.prepend(notice)
+ if(!document.body.hasAttribute('data-control'))document.body.prepend(notice)
  // Original stroke icons. Decorative SVGs accompany accessible labels.
 const strokes={
  pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
@@ -1154,6 +1154,135 @@ const noticesForVisitors=[
 
 
 
+const blank10=()=>({schema:1,edits:{},items:{},blocks:[]})
+const types10={clinic:'العيادات',doctor:'الأطباء',scan:'الأشعة',lab:'التحاليل',department:'الأقسام والخدمات',article:'التوعية الطبية',news:'الأخبار',video:'الفيديو',conference:'المؤتمرات',package:'باقات الفحوصات',study:'الأبحاث',insurer:'شركات التأمين',certificate:'الشهادات',payment:'وسائل الدفع',social:'منصات التواصل',job:'الوظائف'}
+const basic10=[...staff,...noticesForVisitors,...drafts.map(r=>({...r,type:'article'}))]
+const at10=(a,k)=>a&&Object.hasOwn(a,k)?a[k]:undefined
+const url10=(s,img=false)=>typeof s==='string'&&s.length>0&&(!/[\s"'<>\\]/.test(s))&&(
+ /^https:\/\/[^/]/i.test(s)|| (img?/^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$|^\/?[\w.-]+\.(?:webp|png|jpe?g)$/i.test(s):/^(?:tel:\+?[\d-]+|mailto:[^\s]+|#[\w-]+|[\w.-]+\.(?:html|mp4)(?:#[\w-]+)?|\/intro.mp4)$/.test(s)))
+function validate10(d){
+ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)
+ const bad=()=>{throw Error('ملف التعديلات أو أحد الروابط غير صالح')}
+ if(d?.whatsapp&&!/^\d{8,15}$/.test(d.whatsapp))bad()
+ if(!obj(d)||d.schema!==1||!obj(d.edits)||!obj(d.items)||!Array.isArray(d.blocks))bad()
+ for(const [scope,values] of Object.entries(d.edits)){
+  if(!obj(values)||!(scope==='*'||Object.hasOwn(pages,scope)))bad()
+  for(const [k,v] of Object.entries(values)){
+   if(typeof v!=='string'||!(/^[tilvbh]\d+$/.test(k)))bad()
+   if(v&&('ib'.includes(k[0])?!url10(v,true):'lv'.includes(k[0])&&!url10(v)))bad()
+  }
+ }
+ for(const x of [...Object.values(d.items),...d.blocks]){
+  if(!obj(x)||typeof x.id!=='string'||!(/^[a-zA-Z0-9_-]{1,90}$/.test(x.id))||!x.title||typeof x.title!=='string'||x.image&&!url10(x.image,true)||x.link&&!url10(x.link))bad()
+  if(x.type==='block'){if(!Object.hasOwn(pages,x.page))bad()}
+  else if(!Object.hasOwn(types10,x.type)||x.id!==d.items[x.id]?.id)bad()
+  for(const [k,v] of Object.entries(x))if(!['weekdays','window'].includes(k)&&!['string','boolean','number'].includes(typeof v))bad()
+  if(x.weekdays&&(!Array.isArray(x.weekdays)||x.weekdays.some(n=>!Number.isInteger(n)||n<0||n>6)))bad()
+ }
+ return d
+}
+function merged10(d){
+ const a=new Map(basic10.map(x=>[x.id,x]))
+ for(const [k,v] of Object.entries(d.items))a.set(k,v)
+ return [...a.values()].sort((x,y)=>(Number(x.rank)||0)-(Number(y.rank)||0)).map(x=>x.type==='doctor'?{...x,category:a.get(x.clinicId)?.title||x.category}:x)
+}
+function fields10(doc,route){
+ const fields=[],seq={}
+ const add=(scope,type,label,initial,node,set)=>{
+  const n=scope+'|'+type
+  seq[n]=(seq[n]||0)+1
+  fields.push({scope,key:type+seq[n],type,label,initial,node,set})
+ }
+ const part=(root,scope)=>{
+  if(!root)return
+  const walker=doc.createTreeWalker(root,5)
+  let n
+  while((n=walker.nextNode())){
+   const el=n.nodeType===3?n.parentElement:n
+   if(!el||el.closest('script,style,svg,option,#roster9,#roster,#dynamic,#request,#filters,#home-news,#matches,form,.controls,.sr-only,.preview,.rail-toggle'))continue
+   if(n.nodeType===3){
+    const original=n,initial=n.textContent.trim()
+    if(!initial||!/[\p{L}\p{N}]/u.test(initial))continue
+    const label=({H1:'عنوان الصفحة',H2:'عنوان',H3:'عنوان فرعي',SUMMARY:'سؤال أو عنوان',A:'رابط',P:'فقرة',LI:'بند',BUTTON:'زر'})[el.tagName]||'نص'
+    add(scope,'t',label,initial,el,v=>{original.nodeValue=original.nodeValue.replace(original.nodeValue.trim(),()=>v)})
+   }else if(el.matches('img,.photo9')){
+    const src=el.getAttribute('src')||''
+    add(scope,'i',el.alt||el.getAttribute('aria-label')||'صورة',src,el,v=>{
+     if(el.tagName==='IMG')el.src=v
+     else{el.style.backgroundImage='url("'+v+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center'}
+    })
+   }else if(el.matches('video')){
+    add(scope,'v','ملف الفيديو',el.getAttribute('src')||'',el,v=>el.src=v)
+    add(scope,'i','غلاف الفيديو',el.getAttribute('poster')||'',el,v=>el.poster=v)
+   }else if(el.matches('a[href]')){
+    add(scope,'l',el.getAttribute('aria-label')||el.textContent.trim().slice(0,60)||'رابط',el.getAttribute('href'),el,v=>{el.href=v;if(el.hasAttribute('data-clinic'))el.removeAttribute('data-clinic')})
+   }
+   if(n.nodeType===1&&el.matches('.service6'))add(scope,'b','خلفية الخدمات','photo3.webp',el,v=>el.style.backgroundImage='linear-gradient(#d2efb9da,#d2efb9ed),url("'+v+'")')
+   if(n.nodeType===1&&el.matches('.box6,.service[data-find],.hero article,.step-card,.faq,.digital,.consult6 a,.partners6,.service6,.stats6,.high6,.map6'))add(scope,'h','إخفاء '+(el.textContent.trim().slice(0,46)), '0',el,v=>{if(v==='1')el.style.setProperty('display','none','important')})
+  }
+ }
+ part(doc.querySelector('main'),route)
+ for(const selector of ['.mast','header','.ticker','.schedule9','footer'])part(doc.querySelector(selector),'*')
+ const wa=doc.querySelector('.wa6')
+ if(wa)add('*','l','زر واتساب العائم',wa.getAttribute('href'),wa,v=>wa.href=v)
+ return fields
+}
+function paint10(d,route){
+ const data=fields10(document,route)
+ for(const f of data){
+  const v=at10(at10(d.edits,f.scope),f.key)
+  if(typeof v==='string'&&(v||f.type==='t'))f.set(v)
+ }
+ const title=document.querySelector('main h1')
+ if(title&&!title.classList.contains('sr-only'))document.title=title.textContent.trim()+' | '+name
+ const banner=document.querySelector('.hero')
+ if(banner){
+  const usable=[...banner.querySelectorAll('article')].filter(a=>!a.style.display)
+  if(usable.length!==banner.querySelectorAll('article').length){
+   const controls=banner.querySelector('.controls')
+   controls?.querySelector('button:last-child')?.getAttribute('aria-label')?.includes('إيقاف')&&controls.lastElementChild.click()
+   if(controls)controls.hidden=true
+   banner.hidden=!usable.length
+   usable.forEach((el,i)=>el.hidden=i!==0)
+   if(usable.length>1){
+    const box=document.createElement('div');box.className='controls'
+    let active=0
+    for(const [delta,label] of [[-1,'السابق'],[1,'التالي']]){
+     const btn=document.createElement('button');btn.textContent=label;btn.style.width='80px'
+     btn.onclick=()=>{active=(active+delta+usable.length)%usable.length;usable.forEach((el,i)=>el.hidden=i!==active)}
+     box.append(btn)
+    }
+    banner.append(box)
+   }
+  }
+ }
+ const target=document.querySelector('main .content')||document.querySelector('main .layout6')||document.querySelector('main')
+ if(target)for(const pos of ['top','bottom']){
+  const items=d.blocks.filter(x=>x.page===route&&x.approved&&x.position===pos)
+  if(!items.length)continue
+  const box=document.createElement('div');box.className='grid';box.style.marginBlock='24px'
+  for(const r of items){
+   const el=document.createElement('section');el.className='panel'
+   el.innerHTML=image(r)+'<h2>'+esc(r.title)+'</h2><p style="white-space:pre-line">'+esc(r.text)+'</p>'+(r.link?'<a class="btn" href="'+esc(r.link)+'">'+esc(r.label||'المزيد')+'</a>':'')
+   box.append(el)
+  }
+  if(pos==='top'){const heading=target.querySelector('.page-title,.hero');if(heading)heading.after(box);else target.prepend(box)}
+  else target.append(box)
+ }
+ return data
+}
+let config10=blank10()
+async function online10(){
+ const r=await fetch('site-content.json',{cache:'no-store'})
+ if(r.status===404)return blank10()
+ if(!r.ok)throw Error('تعذّر تحميل بيانات النشر')
+ return validate10(await r.json())
+}
+
+if(typeof window!=='undefined'&&document.body.hasAttribute('data-control')){
+ window.centerEditor={pages,basic10,types10,days,labs,blank10,merged10,validate10,online10,esc,url10,clinicIntro}
+ return
+}
 const preview=document.body.hasAttribute('data-preview')
 const page=document.body.dataset.page
 let records=[]
@@ -1193,7 +1322,7 @@ function bookingOnPages9(root,selected,item){
  form.onsubmit=ev=>{
   ev.preventDefault()
   const text=update()
-  if(text)location.assign('https://wa.me/967780000254?text='+encodeURIComponent(text))
+  if(text)location.assign((config10.whatsapp?'https://wa.me/'+config10.whatsapp:'https://wa.me/967780000254')+'?text='+encodeURIComponent(text))
  }
  update()
 }
@@ -1339,8 +1468,8 @@ function display(){
  let items=page===''?of('stat').filter(x=>x.title!=='عدد الزوار'):type?of(type):[]
  if(page==='clinics'){
   items=[]
-  const clinics=of('clinic').sort((a,b)=>a.title.localeCompare(b.title,'ar'))
-  const doctors=of('doctor').sort((a,b)=>a.id.localeCompare(b.id))
+  const clinics=of('clinic')
+  const doctors=of('doctor')
   const roster=$('#roster')
   roster.innerHTML='<div class="directory-filters"><label>اسم الطبيب أو التخصص<input id="doctor-query" type="search" placeholder="ابحث في دليل الأطباء"></label><label>التخصص<select id="specialty"><option value="">جميع التخصصات</option>'+clinics.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title)+'</option>').join('')+'</select></label><label>يوم الاستقبال<select id="weekday"><option value="">جميع الأيام</option>'+days.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')+'<option value="unknown">أيام غير محددة</option></select></label><button class="outline" id="clear-directory">عرض الكل</button></div><p role="status" id="matches-count"></p><div id="clinic-about"></div><div class="doctor-grid" id="team"></div>'
   function renderRoster(){
@@ -1359,7 +1488,11 @@ function display(){
   for(const a of document.querySelectorAll('[data-specialty]')){
    const match=clinics.find(c=>c.id===a.dataset.specialty)
    if(!match){a.closest('details').hidden=true;continue}
-   a.closest('details').querySelector('summary').textContent=match.title
+   const summary=a.closest('details').querySelector('summary')
+   if(summary.lastChild?.nodeType===3)summary.lastChild.nodeValue=match.title
+   else summary.textContent=match.title
+   const photo=summary.querySelector('.clinic9')
+   if(photo){photo.setAttribute('aria-label',match.title);if(match.image&&url10(match.image,true)){photo.style.backgroundImage='url('+JSON.stringify(match.image)+')';photo.style.backgroundSize='cover';photo.style.backgroundPosition='center'}}
    a.onclick=()=>{$('#specialty').value=match.id;$('#weekday').value='';$('#doctor-query').value='';renderRoster()}
   }
   const requested=clinics.find(c=>'#clinic-'+encodeURIComponent(c.title)===location.hash)
@@ -1391,7 +1524,7 @@ function display(){
  const seo=of('seo').find(x=>x.target===(page||'/'))
  if(seo){document.title=seo.title;$('meta[name=description]').content=seo.summary||seo.title}
  if($('#filters')){
-  const cats=type==='article'?categories:[...new Set(items.map(x=>x.category).filter(Boolean))]
+  const cats=type==='article'?[...new Set([...categories,...items.map(x=>x.category).filter(Boolean)])]:[...new Set(items.map(x=>x.category).filter(Boolean))]
   $('#filters').innerHTML='<div class="fields"><label>البحث<input id="term"></label><label>التصنيف<select id="cat"><option value="">الكل</option>'+options(cats)+'</select></label><label>تاريخ النشر<input id="when" type="date"></label></div>'
   const filter=()=>{
    const filtered=items.filter(x=>(x.title+' '+x.text).includes($('#term').value)&&(!$('#cat').value||x.category===$('#cat').value)&&(!$('#when').value||x.date===$('#when').value)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))
@@ -1465,7 +1598,11 @@ function display(){
  }
 }
 async function init(){
- if(preview)records=[...staff,...noticesForVisitors]
+ if(preview){
+  records=merged10(config10).filter(x=>x.approved)
+  records=records.filter(x=>x.type!=='doctor'||records.some(c=>c.type==='clinic'&&c.id===x.clinicId))
+ }
+ if(page==='editor'&&onPages9){$('#console').innerHTML='<a class="btn" href="control.html">فتح لوحة تحرير الموقع</a>';return}
  if(page==='admin'||page==='editor'){
   if(preview){$('#console').textContent=onPages9?'لوحة الإدارة تحتاج إلى خادم خاص بالمركز. لا تدخل بيانات الموظفين في الموقع العام.':'بعد تشغيل الخادم افتح /'+page+' وسجّل الدخول بحساب مخوّل.';return}
   await import('./dashboard.js');return
@@ -1492,6 +1629,14 @@ async function init(){
   catch(error){$('#request output').textContent=error.message}
  }
  if(preview){
+  if(typeof window!=='undefined'&&location.protocol!=='file:'){
+   display()
+   for(const slot of document.querySelectorAll('[data-specialty]')){
+    const c=records.find(x=>x.id===slot.dataset.specialty)
+    if(!c)slot.closest('details').hidden=true
+   }
+   return
+  }
   schedule9()
   if(['clinics','videos','media','archive',''].includes(page))display()
   else if(page==='awareness'){
@@ -1510,7 +1655,20 @@ async function init(){
   if(![...document.querySelectorAll('#request input')].some(i=>i.value&&i.type==='text'))makeForm($('#request'),page)
  }
 }
-init()
+async function boot10(){
+ if(typeof window==='undefined'||!preview||location.protocol==='file:'||!Object.hasOwn(pages,page))return init()
+ let manager=null
+ try{if(window.parent!==window&&location.search.includes('studio10'))manager=window.parent.centerPreview}catch{}
+ try{config10=manager?validate10(manager.read()):await online10()}catch(err){console.warn('Public content unavailable',err.message)}
+ const fields=paint10(config10,page)
+ if(config10.whatsapp)for(const a of document.querySelectorAll('a[href^="https://wa.me/"]')){
+  a.href='https://wa.me/'+config10.whatsapp
+  if(!a.classList.contains('wa6'))a.textContent='حجز واتساب · '+config10.whatsapp
+ }
+ await init()
+ if(manager)manager.loaded(window,page,fields)
+}
+boot10()
 
 if(!preview&&location.hash.startsWith('#verify-')){
  const token=location.hash.slice(8)
