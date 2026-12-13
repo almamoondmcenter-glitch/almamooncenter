@@ -1,3 +1,5 @@
+import {pathway,clinicTips} from './pathways.js'
+import {staff} from './staff.js'
 import {readerGuide,serviceForm} from './visitor.js'
 import {glyph} from './symbols.js'
 import {locationBlock} from './center.js'
@@ -41,7 +43,7 @@ function side(k,graphic){
 function labDetail(k){
  const i=labPaths.indexOf(k),[desc,use,q,a,ref]=labGuide[i]
  const src=ref.startsWith('https')?ref:'https://medlineplus.gov/lab-tests/'+(ref?ref+'/':'')
- return `<div class="detail"><section><strong>دليل المختبرات</strong><p>${desc}</p><h2>لماذا يُطلب التحليل؟</h2><p>${use}</p><h2>التحاليل المنشورة</h2><div data-lab="${i}"><p>لتأكيد توفر تحليل محدد وسعره ومتطلباته، اتصل بالمختبر.</p></div></section>${side(k,icon(1))}</div><h2>الأسئلة الشائعة</h2>${faq(q,a)}${faq('هل توجد تعليمات موحّدة لجميع التحاليل؟','لكل تحليل متطلباته. إذا لم تظهر تعليمات معتمدة، تواصل مع المختبر بشأن طلبك.')}${sourceLink(src)}${related(['laboratory',i===5||i===6?'departments/pathology':'services'])}`
+ return `<div class="detail"><section><strong>دليل المختبرات</strong><p>${desc}</p><h2>لماذا يُطلب التحليل؟</h2><p>${use}</p>${pathway(k)}<h2>التحاليل المنشورة</h2><div data-lab="${i}"><p>لتأكيد توفر تحليل محدد وسعره ومتطلباته، اتصل بالمختبر.</p></div></section>${side(k,icon(1))}</div><h2>الأسئلة الشائعة</h2>${faq(q,a)}${faq('هل توجد تعليمات موحّدة لجميع التحاليل؟','لكل تحليل متطلباته. إذا لم تظهر تعليمات معتمدة، تواصل مع المختبر بشأن طلبك.')}${sourceLink(src)}${related(['laboratory',i===5||i===6?'departments/pathology':'services'])}`
 }
 function detail(k){
  const name=key(k),scan=scanKeys.includes(k)
@@ -55,15 +57,19 @@ function detail(k){
  <h2>الاستخدامات ومتى يطلبه الطبيب</h2><p>${use}</p>${breakdown}
  <h2>كيف يُجرى الفحص؟</h2><p>${method}</p>
  ${scan?'<h3>عند التواصل مع قسم الأشعة</h3><p>وضّح '+focus[1]+'.</p>':''}
- ${instructions(k)}</section>${side(k,scan?illustration(name):icon(Object.keys(departments).indexOf(k)))}</div>
+ ${pathway(k)}${instructions(k)}</section>${side(k,scan?illustration(name):icon(Object.keys(departments).indexOf(k)))}</div>
  <h2>الأسئلة الشائعة</h2>${faq(q,a)}${faq('هل يصبح الموعد مؤكداً بمجرد إرسال الطلب؟','يظهر لك رقم متابعة بعد الإرسال. راجع <a href="/track">حالة الطلب</a> لمعرفة قرار الإدارة.')}${faq('كيف أستلم التقرير؟','بعد التحقق من الهوية، استخدم رقم الملف والرمز المسلّم لك عبر <a href="/results">صفحة النتائج</a>.')}
  ${sourceLink(src)}${related(next)}<p><a href="/${k.split('/')[0]}">عودة إلى الدليل ←</a></p>`
+}
+function specialties(){
+ const names=staff.filter(x=>x.type==='clinic')
+ return '<section class="clinic8"><h2>خطّط لزيارة العيادة</h2><p>اختر تخصصاً لعرض ما يفيدك عند ترتيب الموعد، ثم انتقل إلى جدول الأطباء.</p><div>'+names.map((r,i)=>'<details class="faq"><summary>'+r.title+'</summary><p>'+clinicTips[i]+'</p><a class="text-link" data-specialty="'+r.id+'" href="#roster">الأطباء والمواعيد '+glyph('left',16)+'</a></details>').join('')+'</div></section>'
 }
 export function medical(k){
  if(k==='departments'||k==='services')return lead(3,'دليل المراجع','اكتب اسم الفحص أو اختصاره لتصل إلى تفاصيله، أو اختر القسم إذا كنت تعرف الخدمة التي تحتاجها.')+guide()+cards([...Object.keys(departments),'clinics'])+(k==='services'?'<h2>دليل الأشعة</h2>'+cards(scanKeys)+'<h2>دليل المختبر</h2>'+cards(labPaths):'')
  if(k==='radiology')return lead(0,'دليل التصوير الطبي',info.radiology[0])+guide()+cards(scanKeys)
  if(k==='laboratory')return lead(1,'تحاليل المختبر','اختر فئة التحليل للاطلاع على استخداماته. تظهر التكلفة ومتطلبات العينة عندما يعتمدها المختبر.')+guide()+cards(labPaths)+'<div id="tests"></div>'+call
- if(k==='clinics')return '<div class="doctor-intro"><strong>دليل الأطباء</strong><p>المركز مفتوح على مدار 24 ساعة يومياً. تختلف مواعيد العيادات بحسب الطبيب. اختر التخصص أو يوم الزيارة للبحث في الجدول بتوقيت صنعاء.</p></div><div id="roster"><p role="status">جارٍ تحميل دليل الأطباء…</p></div>'+call
+ if(k==='clinics')return '<div class="doctor-intro"><strong>دليل الأطباء</strong><p>المركز مفتوح على مدار 24 ساعة يومياً. تختلف مواعيد العيادات بحسب الطبيب. اختر التخصص أو يوم الزيارة للبحث في الجدول بتوقيت صنعاء.</p></div><div id="roster"><p role="status">جارٍ تحميل دليل الأطباء…</p></div>'+specialties()+call
  if(labPaths.includes(k))return labDetail(k)
  if(k.includes('/')&&info[key(k)])return detail(k)
  if(k==='contact')return '<h2>صنعاء - شارع تعز - جولة تعز</h2>'+call+'<div class="contact-grid"><section><h2>أوقات دوام المركز</h2><p>تختلف <a href="/clinics">مواعيد الأطباء</a> عن الدوام العام.</p><table class="hours"><thead><tr><th>اليوم</th><th>الدوام</th></tr></thead><tbody>'+days.map((d,i)=>`<tr><th scope="row">${d}</th><td data-day="${i}">24 ساعة</td></tr>`).join('')+'</tbody></table></section><section id="mapBox">'+locationBlock()+'</section></div>'

@@ -423,3 +423,34 @@ test('V7 roles, server-only isolation and form metadata',async()=>{
  for(const b of Object.keys(titles))assert.ok(config(b).length)
  for(const file of ['operations.js','indicators.js','store.js','grants.js','relational.js','migration-007.sql','policies-007.sql','fixture.js'])assert.ok(!existsSync('dist/'+file))
 })
+test('V8 practical visit guidance covers every diagnostic page in both builds',async()=>{
+ const {pathways}=await import('./pathways.js')
+ const keys=Object.keys(pages).filter(k=>k.includes('/'))
+ assert.equal(keys.length,26)
+ for(const k of keys){
+  const steps=pathways[k.split('/')[1]]
+  assert.equal(steps.length,4)
+  for(const prefix of ['', 'dist/']){
+   const html=readFileSync(prefix+k.replace('/','-')+'.html','utf8')
+   assert.ok(steps.every(t=>html.includes(t)),k)
+   assert.ok(html.includes('data-book="'+k+'"'))
+  }
+ }
+})
+test('V8 all public forms have task-specific help',async()=>{
+ const {digital}=await import('./pathways.js')
+ const {forms}=await import('./catalog.js')
+ for(const k of Object.keys(forms)){
+  const html=readFileSync('dist/'+k+'.html','utf8')
+  assert.ok(digital[k].every(t=>html.includes(t)),k)
+ }
+})
+test('V8 every clinic guide and every operations unit has content',async()=>{
+ const {staff}=await import('./staff.js'),{clinicTips}=await import('./pathways.js')
+ const html=readFileSync('dist/clinics.html','utf8')
+ const clinics=staff.filter(r=>r.type==='clinic')
+ assert.equal(clinicTips.length,clinics.length)
+ clinics.forEach((r,i)=>assert.ok(html.includes('data-specialty="'+r.id+'"')&&html.includes(clinicTips[i])))
+ const {titles}=await import('./model.js'),{operatorHelp}=await import('./operator-help.js')
+ assert.deepEqual(Object.keys(titles).sort(),Object.keys(operatorHelp).sort())
+})

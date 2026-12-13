@@ -54,9 +54,9 @@ ${tiles([['careers','استمارة التوظيف','الوظائف والتقد
 <section class="map6"><div id="mapBox">${locationBlock()}</div><div>${g('pin',54)}<h2>تفاصيل العنوان</h2>${link('contact',address)}<p>${link('contact','التواصل والاتجاهات','text-link')}</p></div></section></div>`
 }
 function content(k){
- if(['packages','studies'].includes(k))return '<div id="notice6" class="panel">'+(k==='packages'?'للاستعلام عن الباقات المتاحة والفحوصات المشمولة والتكلفة، تواصل مع خدمة العملاء قبل الحجز.':'لا توجد دراسات منشورة حالياً.')+'<div class="actions">'+primary('contact','تواصل معنا')+primary('services','دليل الفحوصات','services','outline')+'</div></div>'
+ if(['packages','studies'].includes(k))return '<div id="notice6" class="panel">'+(k==='packages'?'<h2>ما الذي تشمله الباقة؟</h2><p>قبل الحجز، اطلب قائمة الفحوصات المشمولة وقارنها بطلب طبيبك. اسأل عن التكلفة الإجمالية ومدة سريان العرض وأي رسوم إضافية.</p><h3>كيف أرتّب الزيارة؟</h3><p>استفسر عن إمكانية إتمام الفحوصات في زيارة واحدة، ثم تأكد من وقت الحضور والتعليمات الخاصة بكل فحص وطريقة تسلّم النتائج.</p>':'<h2>دليل الإصدارات العلمية</h2><p>تُعرض الدراسات المعتمدة هنا عند نشرها. عند قراءة دراسة، راجع تاريخ النشر والجهة المسؤولة والسؤال الذي تناولته، وارجع إلى المصدر الأصلي للتفاصيل.</p><p>للاستفسار عن إصدار محدد، اذكر عنوانه أو اسم الباحث وسنة النشر إن عرفتَها.</p>')+'<div class="actions">'+primary('contact','تواصل معنا')+primary('services','دليل الفحوصات','services','outline')+'</div></div>'
  if(k==='en')return english()
- if(k==='e-services')return services()
+ if(k==='e-services')return services()+visitorQuestions()
  if(k==='quality-policy')return quality()
  const body=medical(k)
  if(body!==undefined)return body

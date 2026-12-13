@@ -1287,6 +1287,12 @@ function display(){
   }
   $('#specialty').onchange=$('#weekday').onchange=$('#doctor-query').oninput=renderRoster
   $('#clear-directory').onclick=()=>{for(const k of ['#specialty','#weekday','#doctor-query'])$(k).value='';renderRoster()}
+  for(const a of document.querySelectorAll('[data-specialty]')){
+   const match=clinics.find(c=>c.id===a.dataset.specialty)
+   if(!match){a.closest('details').hidden=true;continue}
+   a.closest('details').querySelector('summary').textContent=match.title
+   a.onclick=()=>{$('#specialty').value=match.id;$('#weekday').value='';$('#doctor-query').value='';renderRoster()}
+  }
   const requested=clinics.find(c=>'#clinic-'+encodeURIComponent(c.title)===location.hash)
   if(requested)$('#specialty').value=requested.id
   renderRoster()

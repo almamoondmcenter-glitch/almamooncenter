@@ -1,3 +1,4 @@
+import {extraHelp} from './pathways.js'
 import {glyph} from './symbols.js'
 export const help={
  booking:['قبل إرسال طلبك','اختر اسم الفحص كما ورد في طلب الطبيب. لموعد عيادة، حدّد التخصص ثم اسم الطبيب. الأوقات المعروضة بتوقيت صنعاء.','بعد الإرسال، احفظ الرقم المرجعي ورمز المتابعة حتى تتأكد من اعتماد الموعد.','track','متابعة طلب سابق'],
@@ -11,7 +12,7 @@ export const help={
 }
 export function serviceForm(k){
  const [title,p,n,target,label]=help[k]
- return `<div class="form-layout"><div id="request" aria-live="polite"><p>جارٍ تحميل الخدمة…</p></div><aside class="help-box">${glyph(k,32)}<h2>${title}</h2><p>${p}</p><p>${n}</p><a class="text-link" href="/${target}">${label} ${glyph('left',17)}</a><a class="text-link" href="tel:+967780000254">${glyph('headset',18)}<bdi>780000254</bdi></a></aside></div>`
+ return `<div class="form-layout"><div id="request" aria-live="polite"><p>جارٍ تحميل الخدمة…</p></div><aside class="help-box">${glyph(k,32)}<h2>${title}</h2><p>${p}</p><p>${n}</p><a class="text-link" href="/${target}">${label} ${glyph('left',17)}</a><a class="text-link" href="tel:+967780000254">${glyph('headset',18)}<bdi>780000254</bdi></a></aside></div>${extraHelp(k)}`
 }
 export function visitorQuestions(){
  const questions=[
