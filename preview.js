@@ -1,6 +1,7 @@
 (()=>{const notice=document.createElement('div')
  notice.className='preview'
- notice.textContent='معاينة محلية • الإرسال والإدارة يتطلبان تشغيل الخادم'
+ const onPages9=typeof location!=='undefined'&&location.hostname==='almamoondmcenter-glitch.github.io'&&location.pathname.startsWith('/almamooncenter/')
+ notice.textContent=onPages9?'الحجز عبر واتساب · تأكيد الموعد من المركز · خدمات الملفات والنتائج الإلكترونية غير مفعّلة هنا':'معاينة محلية • الإرسال والإدارة يتطلبان تشغيل الخادم'
  document.body.prepend(notice)
  // Original stroke icons. Decorative SVGs accompany accessible labels.
 const strokes={
@@ -1166,7 +1167,43 @@ const card=r=>`<article class="panel">${image(r)||(r.type==='news'?glyph('news',
  ${r.link?'<a rel="noopener noreferrer" href="'+mediaPath(r)+'">'+(r.type==='article'?'المصدر الطبي':'فتح الرابط')+' ↗</a>':''}
  ${['doctor','clinic','lab','department','scan'].includes(r.type)?'<button class="btn" data-item="'+esc(r.id)+'">حجز موعد</button>':''}
  ${r.type==='article'&&!preview?'<button class="outline" data-share="'+esc(r.id)+'">مشاركة</button>':''}</article>`
+// GitHub Pages: no patient records or medical forms are sent from this static site.
+function bookingOnPages9(root,selected,item){
+ const fixed=selection(selected,item)
+ const doctor=item?.type==='doctor'?item:null
+ const rows=of('doctor')
+ const service=fixed.exam||fixed.department
+ const chooseDoctor=doctor?'<p><b>'+esc(doctor.title)+'</b><br>'+esc(doctor.schedule)+'</p>':
+ '<label>الطبيب لتنسيق الموعد (اختياري)<select name="physician"><option value="">دون تحديد طبيب</option>'+rows.filter(d=>item?.type!=='clinic'||d.clinicId===item.id).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.title)+' · '+esc(d.category)+'</option>').join('')+'</select></label>'
+ const choices=(!service||selected==='clinics'||item?.type==='clinic')?chooseDoctor:''
+ root.innerHTML='<form autocomplete="off"><h3>تنسيق موعد عبر واتساب</h3>'+(service?'<p>'+esc(service)+'</p>':'')+choices+
+ '<div class="fields"><label>اليوم المفضّل<input name="date" type="date" min="'+date()+'" required></label><label>الوقت بتوقيت صنعاء<input name="time" type="time" required></label></div><p class="schedule-note" role="status"></p><p>تتضمن الرسالة اليوم والوقت فقط. يمكنك توضيح الخدمة في المحادثة. لا ترسل تقارير أو رموزاً سرية.</p><output aria-live="polite"></output><button class="btn" type="submit">متابعة إلى واتساب</button><p>اضغط إرسال في واتساب وانتظر تأكيد المركز. للتواصل هاتفياً <a href="tel:+967780000254"><bdi>780000254</bdi></a></p></form>'
+ const form=root.querySelector('form'),out=form.querySelector('output')
+ const fields=form.elements
+ function update(){
+  const d=doctor||rows.find(row=>row.id===fields.namedItem('physician')?.value)
+  const day=fields.namedItem('date').value,time=fields.namedItem('time').value
+  const error=scheduleProblem(d,day,time)
+  const past=day&&time&&Date.parse(day+'T'+time+':00+03:00')<=Date.now()
+  form.querySelector('.schedule-note').textContent=d&&!doctor?d.schedule||'يرجى تأكيد أيام الاستقبال مع المركز.':''
+  out.textContent=past?'اختر موعداً في المستقبل.':error||'ستفتح مسودة رسالة إلى المركز قبل الإرسال.'
+  return !error&&!past&&day&&time?'السلام عليكم، أود الاستفسار عن توفر موعد يوم '+day+' الساعة '+time+' بتوقيت صنعاء. هل يمكن تأكيد الموعد؟':''
+ }
+ form.oninput=form.onchange=update
+ form.onsubmit=ev=>{
+  ev.preventDefault()
+  const text=update()
+  if(text)location.assign('https://wa.me/967780000254?text='+encodeURIComponent(text))
+ }
+ update()
+}
 function makeForm(root,k,selected='',item){
+ if(onPages9&&k==='booking')return bookingOnPages9(root,selected,item)
+ if(onPages9){
+  const reports=['request-report','results'].includes(k)
+  root.innerHTML='<section class="panel"><h2>التواصل مع '+(reports?'قسم التقارير':'خدمة العملاء')+'</h2><p>الإرسال الإلكتروني لهذه الخدمة غير متاح على هذا الموقع حالياً. يرجى الاتصال بالمركز. لا تضع بياناتك الشخصية أو رموزك في رسائل عامة.</p><a class="btn" href="tel:+967'+(reports?'776655889':'780000254')+'">اتصال · '+(reports?'776655889':'780000254')+'</a></section>'
+  return
+ }
  if(k==='careers'&&!names('job').length){root.textContent=preview?'تظهر الوظائف المنشورة ونموذج التقديم بعد الاتصال بالخادم.':'لا توجد وظائف منشورة حالياً. عند فتح التقديم ستظهر شروط الوظيفة ونموذج إرسال السيرة الذاتية هنا.';return}
  const preset=selection(selected,item)
  if(selected==='clinics'||selected==='laboratory'||selected==='radiology')preset.exam=''
@@ -1430,7 +1467,7 @@ function display(){
 async function init(){
  if(preview)records=[...staff,...noticesForVisitors]
  if(page==='admin'||page==='editor'){
-  if(preview){$('#console').textContent='بعد تشغيل الخادم افتح /'+page+' وسجّل الدخول بحساب مخوّل.';return}
+  if(preview){$('#console').textContent=onPages9?'لوحة الإدارة تحتاج إلى خادم خاص بالمركز. لا تدخل بيانات الموظفين في الموقع العام.':'بعد تشغيل الخادم افتح /'+page+' وسجّل الدخول بحساب مخوّل.';return}
   await import('./dashboard.js');return
  }
 
