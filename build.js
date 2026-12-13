@@ -10,12 +10,12 @@ const snapshot=process.argv.includes('--snapshot')
 const dest=snapshot?'':'dist/'
 const base=process.env.SITE_URL||process.env.URL
 const url=base?new URL(base).origin:''
-const modules=['symbols.js','routes.js','center.js','catalog.js','experience.js','directory.js','shared.js','client.js']
+const modules=['symbols.js','clinics9.js','routes.js','center.js','catalog.js','experience.js','directory.js','shared.js','client.js']
 if(!snapshot){
  rmSync('dist',{force:true,recursive:true})
  mkdirSync('dist')
  mkdirSync('functions',{recursive:true})
- for(const item of ['brand.webp','intro.mp4','style.css','identity.css','noto-bold.woff','noto-regular.woff','Noto-License.txt','welcome.webp','ui.js','dashboard.js','model.js','desk.js','operator-help.js','sheet.js','qr.js',...modules,...assets])copy(item,dest+item)
+ for(const item of ['brand.webp','diagnostic.png','specialties.png','visitors.png','intro.mp4','style.css','identity.css','noto-bold.woff','noto-regular.woff','Noto-License.txt','welcome.webp','ui.js','dashboard.js','model.js','desk.js','operator-help.js','shortcuts9.js','guide.js','topics9.js','identity9.js','sheet.js','qr.js',...modules,...assets])copy(item,dest+item)
  write('functions/api.mjs',"export {default} from '../api.js'\n")
 }else{
  const preview=[...modules.slice(0,-1),'staff.js','editorial.js','releases.js','client.js'].map(file=>read(file,'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
@@ -27,7 +27,7 @@ if(!snapshot){
  })()`)
 }
 let redirects='/api /.netlify/functions/api 200\n'
-for(const k of [...Object.keys(pages),'admin','404']){
+for(const k of [...Object.keys(pages),'admin','editor','404']){
  const file=(k.replaceAll('/','-')||'index')+'.html'
  if(k&&k!=='404')redirects+='/'+k+' /'+file+' 200\n/'+k+'/ /'+file+' 200\n'
  const title=(pages[k]||'')+' | '+name
@@ -46,5 +46,5 @@ for(const k of [...Object.keys(pages),'admin','404']){
  write(dest+file,html)
 }
 write(dest+'_redirects',redirects+'/* /404.html 404\n')
-write(dest+'robots.txt','User-agent: *\nDisallow: /admin\nDisallow: /api\n'+(url?'Sitemap: '+url+'/sitemap.xml\n':''))
+write(dest+'robots.txt','User-agent: *\nDisallow: /editor\nDisallow: /admin\nDisallow: /api\n'+(url?'Sitemap: '+url+'/sitemap.xml\n':''))
 if(url)write(dest+'sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+Object.keys(pages).filter(k=>!['track','results'].includes(k)).map(k=>'<url><loc>'+url+'/'+k+'</loc></url>').join('')+'</urlset>')

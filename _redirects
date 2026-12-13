@@ -113,4 +113,6 @@
 /radiology/echo/ /radiology-echo.html 200
 /admin /admin.html 200
 /admin/ /admin.html 200
+/editor /editor.html 200
+/editor/ /editor.html 200
 /* /404.html 404

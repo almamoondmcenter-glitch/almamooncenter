@@ -41,6 +41,24 @@ const aliases={
 }
 const glyph=(id,size=22)=>`<svg class="glyph" aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${strokes[aliases[id]||id]||strokes.pulse}"/></svg>`
 
+const clinicIntro=[
+ 'تستقبل العيادة مراجعات العظام والمفاصل ومتابعة الإصابات السابقة. عند اختيار الطبيب حدّد موضع المشكلة وما إذا كانت الزيارة الأولى أو مراجعة لصور سابقة.',
+ 'تضم العيادة استشارات النساء ومتابعة الحمل ومراجعات الخصوبة. اختاري الموعد بحسب غرض الزيارة، واستفسري عن حجز التصوير إذا كان مطلوباً في اليوم نفسه.',
+ 'يمكنك حجز استشارة قلبية أو مراجعة نتائج التخطيط والإيكو وتقارير القسطرة. طلب موعد الاستشارة مستقل عن حجز أي إجراء.',
+ 'تتيح العيادة مناقشة تقارير تصوير الدماغ والعمود الفقري مع الجرّاح ومتابعة الزيارات السابقة. اذكر إن كنت تطلب رأياً جراحياً أو مراجعة بعد عملية.',
+ 'تستقبل العيادة مراجعات الكلى والمسالك البولية. عند وجود إحالة، حدّد التخصص المذكور فيها ليتسنى للاستقبال توجيه طلبك.',
+ 'تجمع هذه الفئة مواعيد الباطنة والصدر والجهاز التنفسي. اختر الطبيب وفق تخصصه الظاهر في الدليل واذكر إن كانت الزيارة لمراجعة فحص تنفس.',
+ 'تضم مواعيد لمراجعة مشكلات الجلد والشعر والأظافر والاستشارات التجميلية. عند الاستفسار عن إجراء محدد، تأكد من توافره وتكلفته قبل الزيارة.',
+ 'تتيح العيادة متابعة حالات الجهاز العصبي ومناقشة تقارير تخطيط الدماغ والأعصاب مع طبيب الباطنة العصبية. للمراجعة الجراحية اختر عيادة جراحة المخ والأعصاب.',
+ 'تشمل المواعيد استشارات الباطنة وأمراض الدم ومتابعة نتائج التحاليل المتعاقبة. حدّد إن كانت لديك إحالة لأمراض الدم عند طلب الموعد.',
+ 'يمكن ترتيب موعد لمتابعة السكري أو مراجعة فحوصات الغدد. اذكر إن كانت الزيارة لمناقشة تحاليل حديثة أو متابعة سابقة مع الطبيب نفسه.',
+ 'تستقبل العيادة الأطفال وحديثي الولادة برفقة ولي الأمر. اذكر عمر الطفل وسبب الزيارة ليتمكن فريق الحجز من تأكيد الموعد المناسب.',
+ 'تشمل الاستشارات الأذن والأنف والحنجرة ومراجعة تقارير السمع. إذا كان المطلوب تخطيط السمع تحديداً، فله صفحة فحص وحجز منفصلة.',
+ 'تتيح العيادة استشارات الجهاز الهضمي والكبد ومراجعة تقارير المناظير. استفسر عن موعد الإجراء بشكل مستقل عند وجود طلب منظار.',
+ 'تساعد الزيارة على مناقشة أهداف التغذية والحميات مع المختص ومتابعة الخطة السابقة. حدّد إن كنت تحجز تقييماً أولياً أم متابعة.',
+ 'تضم مواعيد للاستشارات الجراحية ومراجعة تقارير الأنسجة ومتابعة العمليات. اختر الطبيب بحسب تخصصه، وأوضح للاستقبال نوع الاستشارة المطلوبة.'
+]
+
 const name = 'مركز المأمون الطبي التشخيصي'
 const address = 'صنعاء - شارع تعز - جولة تعز'
 const groups = {
@@ -129,7 +147,7 @@ const forms={
  complaints:'type full contact message file?',
  survey:'r0 r1 r2 r3 r4 r5',careers:'job full contact cv notes?',results:'ref code',track:'ref code'
 }
-const types={masthead:'ترويسة الموقع',footnote:'نبذة التذييل',logo:'شعار المركز',asset:'مكتبة الوسائط',insurer:'شركة تأمين',certificate:'شهادة اعتماد',payment:'طريقة دفع',study:'دراسة',package:'باقة فحوصات',protocol:'تعليمات فحص',page:'صفحة',slide:'شريحة',department:'قسم',scan:'فحص أشعة',lab:'تحليل',clinic:'عيادة',doctor:'طبيب',article:'مقال',news:'خبر',video:'فيديو',conference:'مشاركة',job:'وظيفة',hours:'دوام',social:'رابط تواصل',stat:'إحصائية',seo:'عنوان وبيان SEO',contact:'بيانات التواصل',map:'موقع معتمد'}
+const types={topic:"موضوع دليل الفحوصات",masthead:'ترويسة الموقع',footnote:'نبذة التذييل',logo:'شعار المركز',asset:'مكتبة الوسائط',insurer:'شركة تأمين',certificate:'شهادة اعتماد',payment:'طريقة دفع',study:'دراسة',package:'باقة فحوصات',protocol:'تعليمات فحص',page:'صفحة',slide:'شريحة',department:'قسم',scan:'فحص أشعة',lab:'تحليل',clinic:'عيادة',doctor:'طبيب',article:'مقال',news:'خبر',video:'فيديو',conference:'مشاركة',job:'وظيفة',hours:'دوام',social:'رابط تواصل',stat:'إحصائية',seo:'عنوان وبيان SEO',contact:'بيانات التواصل',map:'موقع معتمد'}
 const permissions={
  operations:[],radiology:[],doctor:[],reader:[],analyst:[],support:[],hr:[],finance:[],quality:[],super:['*'],manager:['content','lab','requests','survey','careers','complaints'],editor:['content'],lab:['lab'],reports:['results','request-report'],reception:['booking','home-visit','complaints'],booking:['booking','home-visit']
 }
@@ -154,7 +172,7 @@ const summaries={
 }
 function services(){
  const links=Object.keys(groups['الخدمات الإلكترونية']).filter(k=>k!=='e-services')
- return '<p>اختر الخدمة التي تحتاجها. استخدم رمز المتابعة للاستعلام عن طلبك، ورمز تسليم النتيجة لتحميل التقرير.</p><div class="grid">'+links.map((k,i)=>`<article class="panel digital"><span class="tilemark">${glyph(k,29)}</span><h2>${pages[k]}</h2><p>${summaries[k]}</p><div class="actions"><a class="btn" href="/${k}">${k==='results'?'استلم النتيجة':k==='track'?'تابع طلبك':k==='survey'?'قيّم تجربتك':'ابدأ الطلب'} ${glyph('left',17)}</a></div></article>`).join('')+'</div>'
+ return '<p>اختر الخدمة التي تحتاجها. استخدم رمز المتابعة للاستعلام عن طلبك، ورمز تسليم النتيجة لتحميل التقرير.</p><div class="grid">'+links.map((k,i)=>`<article class="panel digital"><span aria-hidden="true" class="photo9 digital9 cell9-${['booking','results','home-visit','request-report','track','complaints','survey'].indexOf(k)}"></span><span class="tilemark">${glyph(k,29)}</span><h2>${pages[k]}</h2><p>${summaries[k]}</p><div class="actions"><a class="btn" href="/${k}">${k==='results'?'استلم النتيجة':k==='track'?'تابع طلبك':k==='survey'?'قيّم تجربتك':'ابدأ الطلب'} ${glyph('left',17)}</a></div></article>`).join('')+'</div>'
 }
 function english(){
  return `<div class="english" dir="ltr" lang="en"><div class="lead"><div><strong>Al Maamoon Medical Diagnostic Center</strong><p>Diagnostic imaging, laboratory testing and medical clinics in Sana’a, Yemen.</p></div><img src="/photo0.webp" alt="Illustration of a medical scanner"></div>
@@ -162,18 +180,6 @@ function english(){
  <div class="actions"><a class="btn" href="tel:+967780000254">Call +967 780000254</a><a class="outline" href="tel:8000096">Local toll-free 8000096</a></div>
  <h2>Patient services</h2><p>Online forms are in Arabic. A request is confirmed only after staff approval. Your tracking code is separate from the verification code for your report.</p>
  <div class="actions"><a class="outline" href="/booking">Request an appointment</a><a class="outline" href="/track">Track a request</a><a class="outline" href="/results">Download a report</a><a href="/">العربية</a></div></div>`
-}
-function quality(){
- return '<p>توضح هذه السياسة مبادئ العمل المقترحة للمركز ومسؤوليات الفريق تجاه المراجعين.</p><div class="grid">'+[
- ['جودة الخدمة','تحديد المسؤوليات وتوضيح خطوات الخدمة للمراجع منذ التسجيل وحتى تسليم التقرير.'],
- ['دقة النتائج','مراجعة هوية العينة ومطابقتها بالطلب وتوثيق مراجعة النتائج قبل إصدارها.'],
- ['سلامة المراجع','تأكيد هوية المراجع ونوع الإجراء والإبلاغ عن أي حادث لدراسته ومعالجة أسبابه.'],
- ['إجراءات العمل','استخدام الإجراءات المعتمدة ومراجعة إصداراتها وإتاحتها للعاملين المعنيين.'],
- ['التطوير المستمر','دراسة الملاحظات وتحديد إجراء تصحيحي ومتابعة أثره على الخدمة.'],
- ['تأهيل الكوادر','تحديد الاحتياجات التدريبية ومراجعة الكفاءة عند إدخال تقنيات أو إجراءات جديدة.'],
- ['سرية المعلومات','حصر الوصول بحسب المهام والتحقق من الهوية قبل تسليم التقارير.'],
- ['رضا المستفيدين','تحليل نتائج الاستبيانات ومراجعة الشكاوى وتوجيه التحسين إلى مواضع الضعف.']
- ].map(([t,p])=>'<article class="panel"><h2>'+t+'</h2><p>'+p+'</p></article>').join('')+'</div><div class="actions"><a class="btn" href="/survey">قيّم تجربتك</a><a class="outline" href="/complaints">شارك ملاحظتك</a></div>'
 }
 
 
@@ -1146,6 +1152,7 @@ const noticesForVisitors=[
 
 
 
+
 const preview=document.body.hasAttribute('data-preview')
 const page=document.body.dataset.page
 let records=[]
@@ -1260,7 +1267,32 @@ function makeForm(root,k,selected='',item){
   finally{if(form.isConnected)submit.disabled=false}
  }
 }
+function schedule9(){
+ const day=$('#day9'),special=$('#special9'),area=$('#roster9')
+ if(!day||!special||!area)return
+ const today=(new Date(Date.now()+10800000).getUTCDay()+1)%7
+ day.innerHTML=days.map((d,i)=>'<option value="'+i+'" '+(today===i?'selected':'')+'>'+d+'</option>').join('')
+ special.innerHTML='<option value="">كل العيادات</option>'+options(names('clinic').sort((a,b)=>a.localeCompare(b,'ar')))
+ function render9(){
+  const doctors=of('doctor').filter(r=>r.weekdays?.includes(+day.value)&&(!special.value||r.category===special.value))
+  area.innerHTML=doctors.length?'<table><caption>جدول '+days[+day.value]+' · '+doctors.length+' من الأطباء</caption><tbody>'+doctors.map(r=>'<tr><td><strong>'+esc(r.title)+'</strong><small>'+esc(r.category)+'</small><span>'+esc(r.schedule)+'</span></td><td><button class="outline" data-item="'+esc(r.id)+'">حجز</button></td></tr>').join('')+'</tbody></table>':'<p>لا يوجد جدول منشور لهذا الاختيار. جرّب يوماً آخر أو تواصل مع الحجز.</p>'
+ }
+ day.onchange=special.onchange=render9
+ render9()
+}
 function display(){
+ for(const node of document.querySelectorAll('[data-topic9]')){
+  const r=of('topic').find(t=>t.target===node.dataset.topic9)
+  if(!r)continue
+  node.querySelector('summary').textContent=r.title
+  node.querySelector('section').innerHTML=image(r)+'<p>'+esc(r.text)+'</p><p>'+esc(r.summary)+'</p>'+(r.link?'<a href="'+esc(r.link)+'" rel="noopener noreferrer">المصدر الطبي ↗</a>':'')
+ }
+ schedule9()
+ for(const el of document.querySelectorAll('[data-intro9]')){
+  const r=of('clinic').find(r=>r.id===el.dataset.intro9)
+  if(r?.image)el.closest('details').querySelector('summary .photo9').outerHTML=image(r)
+  if(r?.text&&!r.text.startsWith('استقبال مراجعي تخصص'))el.textContent=r.text
+ }
  for(const [t,s] of [['masthead','.mast-center strong'],['footnote','footer p']])if(of(t)[0]?.text&&$(s))$(s).textContent=of(t)[0].text
  if(of('logo')[0]?.image)for(const el of document.querySelectorAll('.brand img'))el.src=of('logo')[0].image
  const dynamic=$('#dynamic')
@@ -1277,7 +1309,7 @@ function display(){
   function renderRoster(){
    const query=normalizeName($('#doctor-query').value),day=$('#weekday').value
    const selected=clinics.find(x=>x.id===$('#specialty').value)
-   $('#clinic-about').innerHTML=selected?card(selected):''
+   $('#clinic-about').innerHTML=selected?card({...selected,text:selected.text?.startsWith('استقبال مراجعي تخصص')?clinicIntro[Number(selected.id.slice(-2))-1]||selected.text:selected.text}):''
    const visible=doctors.filter(d=>(!selected||d.clinicId===selected.id)&&normalizeName(d.title+d.summary+d.category).includes(query)&&(!day||(day==='unknown'?!d.weekdays?.length:d.weekdays?.includes(+day))))
    $('#matches-count').textContent=visible.length?'عدد الأطباء المعروضين '+visible.length+' من '+doctors.length:'لا توجد نتائج مطابقة. عدّل البحث أو تواصل مع خدمة العملاء.'
    $('#team').innerHTML=visible.map(d=>{
@@ -1308,12 +1340,16 @@ function display(){
  }
  const custom=of('page').find(x=>x.target===(page||'/'))
  if(custom){
-  if(['quality-policy','terms','privacy','cookies','about','vision-mission'].includes(page))$('#baseline').hidden=true
+  if(page==='quality-policy'&&$('.policy9')){
+   const paragraphs=$('.policy9').querySelectorAll('p')
+   paragraphs.forEach((el,i)=>{if(i)el.remove();else el.textContent=custom.text})
+  }else if(['terms','privacy','cookies','about','vision-mission'].includes(page))$('#baseline').hidden=true
   else if(page.includes('/')&&$('.detail section')&&custom.text){
    $('.detail section').querySelector('p').textContent=custom.text
    if(custom.image&&$('.reserve img'))$('.reserve img').src=custom.image
+   else if(custom.image&&$('.reserve .photo9'))$('.reserve .photo9').outerHTML=image(custom)
   }
-  if(!page.includes('/')||!$('.detail section')||!custom.text)dynamic.insertAdjacentHTML('beforebegin',card(custom))
+  if(page!=='quality-policy'&&(!page.includes('/')||!$('.detail section')||!custom.text))dynamic.insertAdjacentHTML('beforebegin',card(custom))
  }
  const seo=of('seo').find(x=>x.target===(page||'/'))
  if(seo){document.title=seo.title;$('meta[name=description]').content=seo.summary||seo.title}
@@ -1370,7 +1406,8 @@ function display(){
   }
  }
  const whatsapp=of('social').find(x=>/^https:\/\/(wa\.me|api\.whatsapp\.com|www\.whatsapp\.com)\//i.test(x.link))
- if(whatsapp)document.body.insertAdjacentHTML('beforeend','<a class="wa6" rel="noopener" href="'+esc(whatsapp.link)+'">واتساب</a>')
+ if(whatsapp&&$('.wa6'))for(const a of document.querySelectorAll('a[href^="https://wa.me/"]'))a.href=whatsapp.link
+ else if(whatsapp)document.body.insertAdjacentHTML('beforeend','<a class="wa6" rel="noopener" href="'+esc(whatsapp.link)+'">واتساب</a>')
  if(!page){
   const pin=of('map')[0]
   if(pin&&$('#mapBox'))$('#mapBox').innerHTML=locationBlock(pin.target.split(',').map(Number))
@@ -1392,8 +1429,8 @@ function display(){
 }
 async function init(){
  if(preview)records=[...staff,...noticesForVisitors]
- if(page==='admin'){
-  if(preview){$('#console').textContent='لوحة الإدارة متاحة على المسار /admin بعد تشغيل الخادم.';return}
+ if(page==='admin'||page==='editor'){
+  if(preview){$('#console').textContent='بعد تشغيل الخادم افتح /'+page+' وسجّل الدخول بحساب مخوّل.';return}
   await import('./dashboard.js');return
  }
 
@@ -1418,6 +1455,7 @@ async function init(){
   catch(error){$('#request output').textContent=error.message}
  }
  if(preview){
+  schedule9()
   if(['clinics','videos','media','archive',''].includes(page))display()
   else if(page==='awareness'){
    records=drafts.map(x=>({...x,summary:'مسودة للمراجعة • '+x.summary}))

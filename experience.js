@@ -17,7 +17,7 @@ export const summaries={
 }
 export function services(){
  const links=Object.keys(groups['الخدمات الإلكترونية']).filter(k=>k!=='e-services')
- return '<p>اختر الخدمة التي تحتاجها. استخدم رمز المتابعة للاستعلام عن طلبك، ورمز تسليم النتيجة لتحميل التقرير.</p><div class="grid">'+links.map((k,i)=>`<article class="panel digital"><span class="tilemark">${glyph(k,29)}</span><h2>${pages[k]}</h2><p>${summaries[k]}</p><div class="actions"><a class="btn" href="/${k}">${k==='results'?'استلم النتيجة':k==='track'?'تابع طلبك':k==='survey'?'قيّم تجربتك':'ابدأ الطلب'} ${glyph('left',17)}</a></div></article>`).join('')+'</div>'
+ return '<p>اختر الخدمة التي تحتاجها. استخدم رمز المتابعة للاستعلام عن طلبك، ورمز تسليم النتيجة لتحميل التقرير.</p><div class="grid">'+links.map((k,i)=>`<article class="panel digital"><span aria-hidden="true" class="photo9 digital9 cell9-${['booking','results','home-visit','request-report','track','complaints','survey'].indexOf(k)}"></span><span class="tilemark">${glyph(k,29)}</span><h2>${pages[k]}</h2><p>${summaries[k]}</p><div class="actions"><a class="btn" href="/${k}">${k==='results'?'استلم النتيجة':k==='track'?'تابع طلبك':k==='survey'?'قيّم تجربتك':'ابدأ الطلب'} ${glyph('left',17)}</a></div></article>`).join('')+'</div>'
 }
 export function english(){
  return `<div class="english" dir="ltr" lang="en"><div class="lead"><div><strong>Al Maamoon Medical Diagnostic Center</strong><p>Diagnostic imaging, laboratory testing and medical clinics in Sana’a, Yemen.</p></div><img src="/photo0.webp" alt="Illustration of a medical scanner"></div>
@@ -25,16 +25,4 @@ export function english(){
  <div class="actions"><a class="btn" href="tel:+967780000254">Call +967 780000254</a><a class="outline" href="tel:8000096">Local toll-free 8000096</a></div>
  <h2>Patient services</h2><p>Online forms are in Arabic. A request is confirmed only after staff approval. Your tracking code is separate from the verification code for your report.</p>
  <div class="actions"><a class="outline" href="/booking">Request an appointment</a><a class="outline" href="/track">Track a request</a><a class="outline" href="/results">Download a report</a><a href="/">العربية</a></div></div>`
-}
-export function quality(){
- return '<p>توضح هذه السياسة مبادئ العمل المقترحة للمركز ومسؤوليات الفريق تجاه المراجعين.</p><div class="grid">'+[
- ['جودة الخدمة','تحديد المسؤوليات وتوضيح خطوات الخدمة للمراجع منذ التسجيل وحتى تسليم التقرير.'],
- ['دقة النتائج','مراجعة هوية العينة ومطابقتها بالطلب وتوثيق مراجعة النتائج قبل إصدارها.'],
- ['سلامة المراجع','تأكيد هوية المراجع ونوع الإجراء والإبلاغ عن أي حادث لدراسته ومعالجة أسبابه.'],
- ['إجراءات العمل','استخدام الإجراءات المعتمدة ومراجعة إصداراتها وإتاحتها للعاملين المعنيين.'],
- ['التطوير المستمر','دراسة الملاحظات وتحديد إجراء تصحيحي ومتابعة أثره على الخدمة.'],
- ['تأهيل الكوادر','تحديد الاحتياجات التدريبية ومراجعة الكفاءة عند إدخال تقنيات أو إجراءات جديدة.'],
- ['سرية المعلومات','حصر الوصول بحسب المهام والتحقق من الهوية قبل تسليم التقارير.'],
- ['رضا المستفيدين','تحليل نتائج الاستبيانات ومراجعة الشكاوى وتوجيه التحسين إلى مواضع الضعف.']
- ].map(([t,p])=>'<article class="panel"><h2>'+t+'</h2><p>'+p+'</p></article>').join('')+'</div><div class="actions"><a class="btn" href="/survey">قيّم تجربتك</a><a class="outline" href="/complaints">شارك ملاحظتك</a></div>'
 }

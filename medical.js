@@ -1,9 +1,10 @@
+import {clinicIntro} from './clinics9.js'
 import {pathway,clinicTips} from './pathways.js'
 import {staff} from './staff.js'
 import {readerGuide,serviceForm} from './visitor.js'
 import {glyph} from './symbols.js'
 import {locationBlock} from './center.js'
-import {cover} from './gallery.js'
+import {cover,tile9} from './gallery.js'
 import {labGuide,extra,situations} from './guide.js'
 import {illustration} from './illustration.js'
 import {pages,departments,scans,labs,groups,labPaths} from './routes.js'
@@ -30,7 +31,7 @@ function cards(keys){
  return '<div class="grid index-grid">'+keys.map((k,i)=>{
   const lab=labPaths.indexOf(k),scan=scanKeys.includes(k)
   const graphic=scan?glyph('radiology',32):lab>=0?glyph('laboratory',32):k==='clinics'?glyph('clinics',32):icon(Object.keys(departments).indexOf(k))
-  return `<section class="panel service" data-find>${scan?cover(k):''}<div class="badge-art">${graphic}<span>${String(i+1).padStart(2,'0')}</span></div><h2><a href="/${k}">${pages[k]}</a></h2><p>${lab>=0?labGuide[lab][0]:info[key(k)][0]}</p><div class="actions"><a href="/${k}">التفاصيل ←</a>${book(k)}</div></section>`
+  return `<section class="panel service" data-find>${cover(k)}<div class="badge-art">${graphic}<span>${String(i+1).padStart(2,'0')}</span></div><h2><a href="/${k}">${pages[k]}</a></h2><p>${lab>=0?labGuide[lab][0]:info[key(k)][0]}</p><div class="actions"><a href="/${k}">التفاصيل ←</a>${book(k)}</div></section>`
  }).join('')+'</div>'
 }
 const related=keys=>'<h2>خدمات ذات صلة</h2><div class="actions">'+keys.map(k=>'<a class="outline" href="/'+k+'">'+pages[k]+' ←</a>').join('')+'</div>'
@@ -63,7 +64,7 @@ function detail(k){
 }
 function specialties(){
  const names=staff.filter(x=>x.type==='clinic')
- return '<section class="clinic8"><h2>خطّط لزيارة العيادة</h2><p>اختر تخصصاً لعرض ما يفيدك عند ترتيب الموعد، ثم انتقل إلى جدول الأطباء.</p><div>'+names.map((r,i)=>'<details class="faq"><summary>'+r.title+'</summary><p>'+clinicTips[i]+'</p><a class="text-link" data-specialty="'+r.id+'" href="#roster">الأطباء والمواعيد '+glyph('left',16)+'</a></details>').join('')+'</div></section>'
+ return '<section class="clinic8"><h2>خطّط لزيارة العيادة</h2><p>اختر تخصصاً لعرض ما يفيدك عند ترتيب الموعد، ثم انتقل إلى جدول الأطباء.</p><div>'+names.map((r,i)=>'<details class="faq"><summary>'+tile9(i,'clinic',r.title)+r.title+'</summary><p data-intro9="'+r.id+'">'+clinicIntro[i]+'</p><p>'+clinicTips[i]+'</p><a class="text-link" data-specialty="'+r.id+'" href="#roster">الأطباء والمواعيد '+glyph('left',16)+'</a></details>').join('')+'</div></section>'
 }
 export function medical(k){
  if(k==='departments'||k==='services')return lead(3,'دليل المراجع','اكتب اسم الفحص أو اختصاره لتصل إلى تفاصيله، أو اختر القسم إذا كنت تعرف الخدمة التي تحتاجها.')+guide()+cards([...Object.keys(departments),'clinics'])+(k==='services'?'<h2>دليل الأشعة</h2>'+cards(scanKeys)+'<h2>دليل المختبر</h2>'+cards(labPaths):'')

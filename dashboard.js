@@ -1,3 +1,4 @@
+import {shortcuts} from './shortcuts9.js'
 import {desk} from './desk.js'
 import {roleNames as roles,actions,titles as units} from './model.js'
 import {types,permissions,forms,ratings,states,days,categories} from './catalog.js'
@@ -5,6 +6,7 @@ import {pages,labs} from './routes.js'
 import {labels} from './catalog.js'
 import {$,api,esc,options,values,pdf,download} from './shared.js'
 const root=$('#console')
+const editorOnly=document.body.dataset.page==='editor'
 const buckets={alerts:'تنبيهات بانتظار الإرسال',content:'المحتوى والصفحات',lab:'التحاليل',booking:'المواعيد','home-visit':'الزيارات','request-report':'طلبات التقارير',results:'التقارير',survey:'الاستبيانات',complaints:'الشكاوى',careers:'طلبات العمل',users:'المستخدمون',audit:'سجل العمليات'}
 let b,rows=[],page=0,total=0,scores=[],generation=0,searchTimer
 const privateList=()=>!['content','lab'].includes(b)
@@ -12,7 +14,7 @@ const titles={attempts:'عدد المحاولات',lastAttempt:'آخر محاو�
 const show=(k,v)=>k==='lastAttempt'?new Date(v).toLocaleString('ar'):k==='target'&&b==='alerts'?(v==='admin'?'الإدارة':'المراجع'):typeof v==='boolean'?(v?'نعم':'لا'):k==='role'?roles[v]:k==='type'?types[v]||v:k==='b'?buckets[v]||v:v
 async function overview(){
  const el=$('#overview')
- if(!el)return
+ if(!el||editorOnly)return
  try{
   const summary=await api('overview')
   el.innerHTML=Object.entries(summary).map(([k,x])=>'<button class="metric" data-bucket="'+esc(k)+'"><span>'+esc(buckets[k])+'</span><b>'+x.total+'</b><small>'+(x.recent?'آخر طلب '+new Date(x.recent).toLocaleDateString('ar'):'لا توجد طلبات')+'</small></button>').join('')
@@ -30,14 +32,19 @@ function login(){
 async function start(){
  const session=await api('me')
  const {role}=session
+ if(editorOnly){
+  if(!permissions[role].some(p=>['*','content','lab'].includes(p))){root.innerHTML='<p>يتطلب هذا المسار صلاحية تحرير المحتوى.</p><a href="/admin">لوحة الموظفين</a><button id="exit9">خروج</button>';$('#exit9').onclick=async()=>{await api('logout');location.reload()};return}
+  legacy(role);return
+ }
  desk(root,session,()=>legacy(role))
 }
 function legacy(role){
  const perms=permissions[role]
- const keys=['content','lab','users','audit','alerts','survey','booking','home-visit','complaints','careers','request-report'].filter(k=>perms.includes('*')||perms.includes(k)||perms.includes('requests')&&['booking','home-visit','request-report'].includes(k))
+ const keys=['content','lab','users','audit','alerts','survey','booking','home-visit','complaints','careers','request-report'].filter(k=>perms.includes('*')||perms.includes(k)||perms.includes('requests')&&['booking','home-visit','request-report'].includes(k)).filter(k=>!editorOnly||['content','lab'].includes(k))
  if(!keys.length)return
- root.innerHTML='<button class="outline" id="back7">العودة للوحة التشغيل</button><div class="actions"><strong>'+esc(roles[role])+'</strong>'+(role==='super'?'<button class="outline" id="backup">نسخة احتياطية مشفرة</button>':'')+'</div><div class="metrics" id="overview"></div><div class="actions"><select aria-label="وحدة الإدارة" id="bucket">'+keys.map(k=>'<option value="'+k+'">'+buckets[k]+'</option>').join('')+'</select><button class="outline" id="refresh">تحديث</button><button class="btn" id="logout">خروج</button></div><section id="content-actions"></section><section id="edit"></section><label>البحث والتصفية<input id="q" type="search"></label><div id="rows"></div>'
- $('#back7').onclick=()=>location.reload()
+ root.innerHTML='<button class="outline" id="back7">العودة للوحة التشغيل</button><div class="actions"><strong>'+esc(roles[role])+'</strong>'+(!editorOnly&&role==='super'?'<button class="outline" id="backup">نسخة احتياطية مشفرة</button>':'')+'</div><div class="metrics" id="overview"></div><div class="actions"><select aria-label="وحدة الإدارة" id="bucket">'+keys.map(k=>'<option value="'+k+'">'+buckets[k]+'</option>').join('')+'</select><button class="outline" id="refresh">تحديث</button><button class="btn" id="logout">خروج</button></div><section id="content-actions"></section><section id="edit"></section><label>البحث والتصفية<input id="q" type="search"></label><div id="rows"></div>'
+ $('#back7').onclick=()=>location.assign('/admin')
+ if(editorOnly)root.insertAdjacentHTML('afterbegin','<section class="editor9"><strong>محرر الموقع</strong><p>اختر نوع المحتوى ثم أضف سجلاً أو ابحث لتعديله. لتحديث خدمة اختر «صفحة» ومسار الفحص، وأدخل النص ورابط الصورة. اترك الاعتماد فارغاً لحفظ مسودة.</p><a href="/" target="_blank" rel="noopener">معاينة الموقع ↗</a></section>')
  if($('#backup'))$('#backup').onclick=()=>{
   const box=document.createElement('dialog')
   box.innerHTML='<form><label>تأكيد كلمة المرور<input required type="password" name="pass" autocomplete="current-password"></label><button class="btn">تنزيل</button><button type="button">إلغاء</button><output></output></form>'
@@ -77,6 +84,11 @@ function toolsForContent(){
  el.innerHTML=''
  if(b!=='content')return
  el.innerHTML='<div class="actions"><label>تصفية المحتوى<select id="content-type"><option value="">كل الأنواع</option>'+Object.entries(types).filter(([key])=>key!=='lab').map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label><button class="outline" id="fresh">إضافة سجل</button><button class="outline" id="drafts">استيراد مسودات التوعية</button></div>'
+ if(editorOnly){
+  const records9=shortcuts(rows)
+  el.insertAdjacentHTML('afterbegin','<label>فتح خدمة أو عيادة أو موضوع للتعديل<select id="quick9"><option value="">اختر المحتوى</option>'+records9.map((r,i)=>'<option value="'+i+'">'+esc(r.title)+'</option>').join('')+'</select></label>')
+  $('#quick9').onchange=ev=>{const x=records9[ev.target.value];if(x){edit(x);$('#edit').scrollIntoView()}}
+ }
  $('#content-type').onchange=()=>{page=0;render()}
  $('#fresh').onclick=()=>{edit({type:$('#content-type').value||'page'});$('#edit').scrollIntoView()}
  $('#drafts').onclick=async()=>{
@@ -121,7 +133,7 @@ function edit(x={}){
    }
    for(const n of ['target','category','author','date','summary','schedule','image','text','link','title']){
     const el=form.elements.namedItem(n)
-    const fields={article:['title','category','date','summary','author','link','image','text'],seo:['title','target','summary'],page:['title','target','image','text','summary'],slide:['target','title','image','text'],social:['title','link'],map:['title','target'],stat:['title','text'],hours:['title','schedule'],contact:['title','target','text'],job:['title','summary','text','category','date','image']}
+    const fields={topic:['target','title','image','text','summary','link'],article:['title','category','date','summary','author','link','image','text'],seo:['title','target','summary'],page:['title','target','image','text','summary'],slide:['target','title','image','text'],social:['title','link'],map:['title','target'],stat:['title','text'],hours:['title','schedule'],contact:['title','target','text'],job:['title','summary','text','category','date','image']}
     el.disabled=protocol||(fields[kind.value]&&!fields[kind.value].includes(n))||doctor&&['category','target','date','author','link'].includes(n)
     el.closest('label').hidden=el.disabled
    }

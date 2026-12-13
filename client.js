@@ -1,3 +1,4 @@
+import {clinicIntro} from './clinics9.js'
 import {locationBlock,scheduleProblem,normalizeName} from './center.js'
 import {glyph} from './symbols.js'
 import {summaries} from './experience.js'
@@ -119,7 +120,32 @@ function makeForm(root,k,selected='',item){
   finally{if(form.isConnected)submit.disabled=false}
  }
 }
+function schedule9(){
+ const day=$('#day9'),special=$('#special9'),area=$('#roster9')
+ if(!day||!special||!area)return
+ const today=(new Date(Date.now()+10800000).getUTCDay()+1)%7
+ day.innerHTML=days.map((d,i)=>'<option value="'+i+'" '+(today===i?'selected':'')+'>'+d+'</option>').join('')
+ special.innerHTML='<option value="">كل العيادات</option>'+options(names('clinic').sort((a,b)=>a.localeCompare(b,'ar')))
+ function render9(){
+  const doctors=of('doctor').filter(r=>r.weekdays?.includes(+day.value)&&(!special.value||r.category===special.value))
+  area.innerHTML=doctors.length?'<table><caption>جدول '+days[+day.value]+' · '+doctors.length+' من الأطباء</caption><tbody>'+doctors.map(r=>'<tr><td><strong>'+esc(r.title)+'</strong><small>'+esc(r.category)+'</small><span>'+esc(r.schedule)+'</span></td><td><button class="outline" data-item="'+esc(r.id)+'">حجز</button></td></tr>').join('')+'</tbody></table>':'<p>لا يوجد جدول منشور لهذا الاختيار. جرّب يوماً آخر أو تواصل مع الحجز.</p>'
+ }
+ day.onchange=special.onchange=render9
+ render9()
+}
 function display(){
+ for(const node of document.querySelectorAll('[data-topic9]')){
+  const r=of('topic').find(t=>t.target===node.dataset.topic9)
+  if(!r)continue
+  node.querySelector('summary').textContent=r.title
+  node.querySelector('section').innerHTML=image(r)+'<p>'+esc(r.text)+'</p><p>'+esc(r.summary)+'</p>'+(r.link?'<a href="'+esc(r.link)+'" rel="noopener noreferrer">المصدر الطبي ↗</a>':'')
+ }
+ schedule9()
+ for(const el of document.querySelectorAll('[data-intro9]')){
+  const r=of('clinic').find(r=>r.id===el.dataset.intro9)
+  if(r?.image)el.closest('details').querySelector('summary .photo9').outerHTML=image(r)
+  if(r?.text&&!r.text.startsWith('استقبال مراجعي تخصص'))el.textContent=r.text
+ }
  for(const [t,s] of [['masthead','.mast-center strong'],['footnote','footer p']])if(of(t)[0]?.text&&$(s))$(s).textContent=of(t)[0].text
  if(of('logo')[0]?.image)for(const el of document.querySelectorAll('.brand img'))el.src=of('logo')[0].image
  const dynamic=$('#dynamic')
@@ -136,7 +162,7 @@ function display(){
   function renderRoster(){
    const query=normalizeName($('#doctor-query').value),day=$('#weekday').value
    const selected=clinics.find(x=>x.id===$('#specialty').value)
-   $('#clinic-about').innerHTML=selected?card(selected):''
+   $('#clinic-about').innerHTML=selected?card({...selected,text:selected.text?.startsWith('استقبال مراجعي تخصص')?clinicIntro[Number(selected.id.slice(-2))-1]||selected.text:selected.text}):''
    const visible=doctors.filter(d=>(!selected||d.clinicId===selected.id)&&normalizeName(d.title+d.summary+d.category).includes(query)&&(!day||(day==='unknown'?!d.weekdays?.length:d.weekdays?.includes(+day))))
    $('#matches-count').textContent=visible.length?'عدد الأطباء المعروضين '+visible.length+' من '+doctors.length:'لا توجد نتائج مطابقة. عدّل البحث أو تواصل مع خدمة العملاء.'
    $('#team').innerHTML=visible.map(d=>{
@@ -167,12 +193,16 @@ function display(){
  }
  const custom=of('page').find(x=>x.target===(page||'/'))
  if(custom){
-  if(['quality-policy','terms','privacy','cookies','about','vision-mission'].includes(page))$('#baseline').hidden=true
+  if(page==='quality-policy'&&$('.policy9')){
+   const paragraphs=$('.policy9').querySelectorAll('p')
+   paragraphs.forEach((el,i)=>{if(i)el.remove();else el.textContent=custom.text})
+  }else if(['terms','privacy','cookies','about','vision-mission'].includes(page))$('#baseline').hidden=true
   else if(page.includes('/')&&$('.detail section')&&custom.text){
    $('.detail section').querySelector('p').textContent=custom.text
    if(custom.image&&$('.reserve img'))$('.reserve img').src=custom.image
+   else if(custom.image&&$('.reserve .photo9'))$('.reserve .photo9').outerHTML=image(custom)
   }
-  if(!page.includes('/')||!$('.detail section')||!custom.text)dynamic.insertAdjacentHTML('beforebegin',card(custom))
+  if(page!=='quality-policy'&&(!page.includes('/')||!$('.detail section')||!custom.text))dynamic.insertAdjacentHTML('beforebegin',card(custom))
  }
  const seo=of('seo').find(x=>x.target===(page||'/'))
  if(seo){document.title=seo.title;$('meta[name=description]').content=seo.summary||seo.title}
@@ -229,7 +259,8 @@ function display(){
   }
  }
  const whatsapp=of('social').find(x=>/^https:\/\/(wa\.me|api\.whatsapp\.com|www\.whatsapp\.com)\//i.test(x.link))
- if(whatsapp)document.body.insertAdjacentHTML('beforeend','<a class="wa6" rel="noopener" href="'+esc(whatsapp.link)+'">واتساب</a>')
+ if(whatsapp&&$('.wa6'))for(const a of document.querySelectorAll('a[href^="https://wa.me/"]'))a.href=whatsapp.link
+ else if(whatsapp)document.body.insertAdjacentHTML('beforeend','<a class="wa6" rel="noopener" href="'+esc(whatsapp.link)+'">واتساب</a>')
  if(!page){
   const pin=of('map')[0]
   if(pin&&$('#mapBox'))$('#mapBox').innerHTML=locationBlock(pin.target.split(',').map(Number))
@@ -251,8 +282,8 @@ function display(){
 }
 async function init(){
  if(preview)records=[...staff,...noticesForVisitors]
- if(page==='admin'){
-  if(preview){$('#console').textContent='لوحة الإدارة متاحة على المسار /admin بعد تشغيل الخادم.';return}
+ if(page==='admin'||page==='editor'){
+  if(preview){$('#console').textContent='بعد تشغيل الخادم افتح /'+page+' وسجّل الدخول بحساب مخوّل.';return}
   await import('./dashboard.js');return
  }
 
@@ -277,6 +308,7 @@ async function init(){
   catch(error){$('#request output').textContent=error.message}
  }
  if(preview){
+  schedule9()
   if(['clinics','videos','media','archive',''].includes(page))display()
   else if(page==='awareness'){
    records=drafts.map(x=>({...x,summary:'مسودة للمراجعة • '+x.summary}))
