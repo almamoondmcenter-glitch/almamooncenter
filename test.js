@@ -454,3 +454,34 @@ test('V8 every clinic guide and every operations unit has content',async()=>{
  const {titles}=await import('./model.js'),{operatorHelp}=await import('./operator-help.js')
  assert.deepEqual(Object.keys(titles).sort(),Object.keys(operatorHelp).sort())
 })
+
+test('V9 social contacts and booking selector on all public pages',async()=>{
+ const {social9}=await import('./identity9.js')
+ for(const k of Object.keys(pages)){
+  const html=readFileSync('dist/'+(k.replaceAll('/','-')||'index')+'.html','utf8')
+  assert.ok(html.includes('id="day9"')&&html.includes('id="special9"')&&html.includes('id="roster9"'),k)
+  assert.ok(html.includes('https://wa.me/967780000254'))
+  for(const [,,url] of social9)assert.ok(html.includes(url.replace('&','&amp;')))
+ }
+ for(const k of ['admin','editor'])assert.ok(!readFileSync('dist/'+k+'.html','utf8').includes('id="roster9"'))
+})
+test('V9 supplied quality policy and mission',async()=>{
+ const {aims,values9,vision9,mission9,policyText}=await import('./identity9.js')
+ const policy=readFileSync('dist/quality-policy.html','utf8').replace(/<[^>]*>/g,'').replaceAll(' ','')
+ assert.ok(policy.includes(policyText.replaceAll(' ','')))
+ assert.ok(policy.includes('28/07/2026'))
+ const vision=readFileSync('dist/vision-mission.html','utf8')
+ for(const item of [vision9,mission9,...aims,...values9])assert.ok(vision.includes(item))
+})
+test('V9 clinical images, editor shortcuts and articles',async()=>{
+ const {shortcuts}=await import('./shortcuts9.js')
+ const records=shortcuts(staff)
+ assert.equal(records.length,51)
+ for(const x of records)assert.ok(x.text&&x.title)
+ for(const k of Object.keys(pages).filter(k=>k.includes('/'))){
+  const html=readFileSync('dist/'+k.replace('/','-')+'.html','utf8')
+  assert.ok(html.includes('class="photo9')||html.includes('class="service-cover"'))
+ }
+ assert.equal((readFileSync('dist/clinics.html','utf8').match(/class="photo9 clinic9/g)||[]).length,15)
+ assert.equal((readFileSync('dist/awareness.html','utf8').match(/data-topic9=/g)||[]).length,8)
+})

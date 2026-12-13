@@ -3,7 +3,7 @@ import handler from './api.js'
 import {createServer} from 'node:http'
 import {readFileSync,existsSync} from 'node:fs'
 import {extname} from 'node:path'
-const types={'.woff':'font/woff','.mp4':'video/mp4','.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.js':'text/javascript','.css':'text/css','.txt':'text/plain','.xml':'application/xml'}
+const types={'.png':'image/png','.woff':'font/woff','.mp4':'video/mp4','.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.js':'text/javascript','.css':'text/css','.txt':'text/plain','.xml':'application/xml'}
 const port=Number(process.env.PORT||4173)
 createServer(async(req,res)=>{
  try{
