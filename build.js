@@ -15,7 +15,7 @@ if(!snapshot){
  rmSync('dist',{force:true,recursive:true})
  mkdirSync('dist')
  mkdirSync('functions',{recursive:true})
- for(const item of ['brand.webp','intro.mp4','style.css','identity.css','noto-bold.woff','noto-regular.woff','Noto-License.txt','welcome.webp','ui.js','dashboard.js','model.js','desk.js','sheet.js','qr.js',...modules,...assets])copy(item,dest+item)
+ for(const item of ['brand.webp','intro.mp4','style.css','identity.css','noto-bold.woff','noto-regular.woff','Noto-License.txt','welcome.webp','ui.js','dashboard.js','model.js','desk.js','operator-help.js','sheet.js','qr.js',...modules,...assets])copy(item,dest+item)
  write('functions/api.mjs',"export {default} from '../api.js'\n")
 }else{
  const preview=[...modules.slice(0,-1),'staff.js','editorial.js','releases.js','client.js'].map(file=>read(file,'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')

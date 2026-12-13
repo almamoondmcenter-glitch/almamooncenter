@@ -1,3 +1,4 @@
+import {operatorHelp} from './operator-help.js'
 import {api,esc as e,values,download,pdf,options} from './shared.js'
 import {roleNames,titles,config,labels,localDay} from './model.js'
 import {permissions} from './catalog.js'
@@ -47,7 +48,7 @@ export function desk(root,session,legacy){
  function form(r={}){
   current=r
   const edit=!!r.id
-  stage.innerHTML='<h2>'+titles[b]+' · '+(edit?'تعديل':'إضافة')+'</h2><form id="form7"><div class="fields">'+config(b).filter(f=>!edit||f.k!=='file').map(f=>field(f,['reports','observations'].includes(b)&&r.status==='معتمد'&&f.k==='status'?'مسودة':r[f.k])).join('')+(edit?field({k:'reason',label:'سبب التغيير',type:'text',required:true}):'')+'</div><div class="actions"><button class="btn">حفظ</button>'+button('back','إلغاء')+'</div><output></output></form>'
+  stage.innerHTML='<h2>'+titles[b]+' · '+(edit?'تعديل':'إضافة')+'</h2><p class="guide8">'+e(operatorHelp[b])+'</p><form id="form7"><div class="fields">'+config(b).filter(f=>!edit||f.k!=='file').map(f=>field(f,['reports','observations'].includes(b)&&r.status==='معتمد'&&f.k==='status'?'مسودة':r[f.k])).join('')+(edit?field({k:'reason',label:'سبب التغيير',type:'text',required:true}):'')+'</div><div class="actions"><button class="btn">حفظ</button>'+button('back','إلغاء')+'</div><output></output></form>'
   $('#form7').onsubmit=async ev=>{
    ev.preventDefault()
    const f=ev.target,submit=f.querySelector('button')
@@ -81,7 +82,7 @@ export function desk(root,session,legacy){
   const data=await call('list',k,{archived:archive})
   if(seq!==turn)return
   rows=data.map(x=>({...x,number:x.number||x.id}))
-  stage.innerHTML=(report?'<label>التقارير الإدارية<select id="choose7">'+units.map(x=>'<option value="'+x+'" '+(x===k?'selected':'')+'>'+titles[x]+'</option>').join('')+'</select></label>':'')+'<h2>'+titles[b]+'</h2><div class="actions">'+(!report&&!archive&&can(b,'add')&&b!=='survey'?button('new','＋ إضافة'):'')+button('archiveList',archive?'السجلات النشطة':'الأرشيف')+(can(b,'export')?button('excel','Excel')+button('print','طباعة / PDF'):'')+button('back','تحديث')+'</div><div class="filters7"><label>بحث في السجلات<input id="search7" type="search"></label><label>من<input type="date" id="from7"></label><label>إلى<input type="date" id="to7"></label>'+['department','doctor','status'].map(k=>'<label '+(rows.some(x=>x[k])?'':'hidden')+'>'+labels[k]+'<select id="f'+k+'"><option value="">الكل</option>'+options([...new Set(rows.map(r=>r[k]).filter(Boolean))])+'</select></label>').join('')+(b==='booking'?'<label>التقويم<select id="period7"><option value="">كل المواعيد</option><option value="1">يوم</option><option value="7">أسبوع</option><option value="30">شهر</option></select></label>':'')+'</div><div id="calendar7"></div><div id="table7"></div>'
+  stage.innerHTML=(report?'<label>التقارير الإدارية<select id="choose7">'+units.map(x=>'<option value="'+x+'" '+(x===k?'selected':'')+'>'+titles[x]+'</option>').join('')+'</select></label>':'')+'<h2>'+titles[b]+'</h2><p class="guide8">'+e(operatorHelp[b])+'</p><div class="actions">'+(!report&&!archive&&can(b,'add')&&b!=='survey'?button('new','＋ إضافة'):'')+button('archiveList',archive?'السجلات النشطة':'الأرشيف')+(can(b,'export')?button('excel','Excel')+button('print','طباعة / PDF'):'')+button('back','تحديث')+'</div><div class="filters7"><label>بحث في السجلات<input id="search7" type="search"></label><label>من<input type="date" id="from7"></label><label>إلى<input type="date" id="to7"></label>'+['department','doctor','status'].map(k=>'<label '+(rows.some(x=>x[k])?'':'hidden')+'>'+labels[k]+'<select id="f'+k+'"><option value="">الكل</option>'+options([...new Set(rows.map(r=>r[k]).filter(Boolean))])+'</select></label>').join('')+(b==='booking'?'<label>التقويم<select id="period7"><option value="">كل المواعيد</option><option value="1">يوم</option><option value="7">أسبوع</option><option value="30">شهر</option></select></label>':'')+'</div><div id="calendar7"></div><div id="table7"></div>'
   if(report)$('#choose7').onchange=ev=>list(ev.target.value).catch(err=>toast(err.message))
   $('.filters7').oninput=ev=>{
    if($('#period7')&&['period7','from7'].includes(ev.target.id)){

@@ -379,3 +379,16 @@ body[data-page=admin]:has(.desk7) .page-title{display:none}
 @media print{body[data-page=admin]>:not(#paper7){display:none!important}#paper7{display:block;text-align:center}#paper7 .details7{text-align:right}#paper7 .scroll7{overflow:visible}#paper7 td,#paper7 th{font-size:10px;padding:3px;white-space:normal;overflow-wrap:anywhere}#paper7 table{table-layout:fixed}body[data-page=admin]{background:white}}
 .desk7 details .details7,.desk7 details .details7 div{position:static;width:auto;box-shadow:none;padding:10px}
 .desk7 input[type=checkbox],.access7 input[type=checkbox]{width:auto}
+
+.steps8,.guide8{margin-block:24px;background:#f2f8ef;border:1px solid #d0e8c8;border-radius:18px;padding:clamp(16px,2vw,26px)}
+.steps8 h2,.clinic8 h2{font-size:clamp(20px,2vw,26px);margin-top:0}
+.steps8 ol{list-style:none;padding:0;counter-reset:part}
+.steps8 li{position:relative;padding-inline-start:42px;counter-increment:part}
+.steps8 li:before{content:counter(part);position:absolute;right:0;top:0;border-radius:50%;background:#326524;color:white;width:30px;height:30px;text-align:center;font-weight:800}
+.steps8 li p{margin:4px 0 18px;line-height:1.9;font-size:16px}
+.clinic8{margin:32px auto}
+.clinic8>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start;gap:12px}
+.clinic8 .faq{margin:0}
+.clinic8 .faq a,.steps8 a{min-height:44px;display:inline-flex;align-items:center}
+#roster{scroll-margin-top:100px}
+.guide8{background:#e4f5f4;border-color:#cae8e8;color:#134957;font-size:15px;line-height:1.95}
