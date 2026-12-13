@@ -90,6 +90,7 @@ export default async function handler(req,ctx={}){
     if(k==='time')check(/^([01]\d|2[0-3]):[0-5]\d$/.test(v))
     if(/^r\d$/.test(k))check(/^[1-5]$/.test(v))
    }
+   if(['survey','careers','complaints','home-visit','request-report'].includes(a)&&p.extra12)data.extra12=clean(p.extra12,4000)
    if(data.type)check(['شكوى','اقتراح'].includes(data.type))
    if(data.time)check(Date.parse(data.date+'T'+data.time+':00+03:00')>Date.now(),'اختر موعداً مستقبلياً بتوقيت صنعاء')
    if(data.ref){
@@ -106,17 +107,32 @@ export default async function handler(req,ctx={}){
     delete data.code
    }
    check(p.consent===true,'الموافقة مطلوبة')
+   const studio=['booking','careers'].includes(a)?(await get('studio','live'))?.data:null
+   const custom=Object.values(studio?.items||{}).filter(x=>x.approved&&(!x.publishAt||Date.parse(x.publishAt+'+03:00')<=Date.now()))
    if(a==='booking'&&data.doctor){
     const approved=await publicContent()
-    const person=approved.find(x=>x.type==='doctor'&&x.title===data.doctor&&x.category===data.exam)
+    const person=[...custom,...approved.filter(x=>!studio?.items?.[x.id])].find(x=>x.type==='doctor'&&x.title===data.doctor&&x.category===data.exam)
     check(person&&data.department===pages.clinics,'يرجى اختيار طبيب متاح من العيادة المحددة')
     const problem=scheduleProblem(person,data.date,data.time)
     check(!problem,problem)
    }
-   if(a==='careers')check((await publicContent()).some(x=>x.type==='job'&&x.title===data.job),'الوظيفة غير متاحة')
+   if(a==='careers')check([...custom,...(await publicContent())].some(x=>x.type==='job'&&x.title===data.job),'الوظيفة غير متاحة')
    const ref=token(8).toUpperCase(),code=token(10)
    const {file,cv,...fields}=data
    const entries=[[a,ref,{...fields,attached:!!(file||cv),status:states[0],consent:true}],['tracking',ref,{kind:a,digest:hash(code)}]]
+   if(a==='booking'){
+    const config=custom.find(r=>data.doctor?r.type==='doctor'&&r.title===data.doctor:['scan','lab','department','package'].includes(r.type)&&r.title===data.exam)
+    if(config){
+     const spans=[config.am,config.pm].filter(Boolean)
+     check(config.paused!=='yes'&&!config.holidays?.includes(data.date)&&(!spans.length||spans.some(s=>s.slice(0,5)<=data.time&&data.time<s.slice(6))),'هذا الوقت غير متاح')
+     if(spans.length||+config.capacity>0){
+      const history=(await list('booking')).filter(x=>x.date===data.date&&(data.doctor?x.doctor===data.doctor:x.exam===data.exam)),rows=history.filter(x=>!['ملغى','مرفوض'].includes(x.status))
+      check(!+config.capacity||rows.length<+config.capacity,'اكتمل عدد الطلبات لهذا اليوم')
+      if(spans.length)check(!rows.some(x=>x.time===data.time),'يوجد طلب في هذا الوقت. اختر وقتاً آخر')
+      entries.push(['capacityGate',hash(config.id+data.date+history.map(x=>x.id).sort().join(',')),{ref}])
+     }
+    }
+   }
    if(file||cv)entries.push(['files',ref,{file:file||cv,kind:a}])
    const outgoing=notices(a,ref,entries[0][2])
    await saveRequest([...entries,...outgoing,['inbox',randomUUID(),{b:a,ref,status:states[0]}]])
@@ -126,6 +142,8 @@ export default async function handler(req,ctx={}){
   const session=sid&&await get('sessions',sid)
   const user=session?.user,u=user&&await get('users',user)
   if(!session||Date.now()-session.created>3600000||session.version!==(user==='admin'?hash(env.ADMIN_PASSWORD):u?.salt))return reply({error:'سجّل الدخول من جديد'},401)
+  if(Date.now()-(session.lastActive||session.created)>900000){await remove('sessions',sid);return reply({error:'انتهت الجلسة بعد الخمول'},401)}
+  if(Date.now()-(session.lastActive||session.created)>30000)await put('sessions',sid,{user,version:session.version,lastActive:Date.now()})
   const role=user==='admin'?'super':u.role
   if(a==='logout'){await audit(user,'logout','sessions','');await remove('sessions',sid);setCookie('',0);return reply({})}
   const grants=rights(role,u?.grants)

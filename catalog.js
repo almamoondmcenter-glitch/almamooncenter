@@ -33,7 +33,7 @@ export const forms={
  survey:'r0 r1 r2 r3 r4 r5',careers:'job full contact cv notes?',results:'ref code',track:'ref code'
 }
 export const types={topic:"موضوع دليل الفحوصات",masthead:'ترويسة الموقع',footnote:'نبذة التذييل',logo:'شعار المركز',asset:'مكتبة الوسائط',insurer:'شركة تأمين',certificate:'شهادة اعتماد',payment:'طريقة دفع',study:'دراسة',package:'باقة فحوصات',protocol:'تعليمات فحص',page:'صفحة',slide:'شريحة',department:'قسم',scan:'فحص أشعة',lab:'تحليل',clinic:'عيادة',doctor:'طبيب',article:'مقال',news:'خبر',video:'فيديو',conference:'مشاركة',job:'وظيفة',hours:'دوام',social:'رابط تواصل',stat:'إحصائية',seo:'عنوان وبيان SEO',contact:'بيانات التواصل',map:'موقع معتمد'}
-export const permissions={
+export const permissions={reviewer:[],observer:[],clinics:[],media:[],
  operations:[],radiology:[],doctor:[],reader:[],analyst:[],support:[],hr:[],finance:[],quality:[],super:['*'],manager:['content','lab','requests','survey','careers','complaints'],editor:['content'],lab:['lab'],reports:['results','request-report'],reception:['booking','home-visit','complaints'],booking:['booking','home-visit']
 }
 export const states=['قيد المراجعة','مؤكد','مكتمل','مرفوض','ملغى']

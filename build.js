@@ -7,7 +7,7 @@ import {info} from './catalog.js'
 import {labGuide} from './guide.js'
 import {summaries} from './experience.js'
 const snapshot=process.argv.includes('--snapshot')
-const dest=snapshot?'':'dist/'
+const dest=snapshot?'flat-tests/':'dist/'
 const base=process.env.SITE_URL||process.env.URL
 const url=base?new URL(base).origin:''
 const modules=['symbols.js','clinics9.js','routes.js','center.js','catalog.js','experience.js','directory.js','shared.js','client.js']
@@ -19,7 +19,7 @@ if(!snapshot){
  write('functions/api.mjs',"export {default} from '../api.js'\n")
 }else{
  const preview=[...modules.slice(0,-1),'staff.js','editorial.js','releases.js','client.js'].map(file=>read(file,'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
- write('preview.js',`(()=>{const notice=document.createElement('div')
+ mkdirSync(dest,{recursive:true});write(dest+'legacy.js',`(()=>{const notice=document.createElement('div')
  notice.className='preview'
  notice.textContent='معاينة محلية • الإرسال والإدارة يتطلبان تشغيل الخادم'
  document.body.prepend(notice)

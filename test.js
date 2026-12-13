@@ -282,7 +282,7 @@ import {previewCheck} from './checks-preview.js'
 for(const page of ['','clinics','awareness','media','videos'])test('flat preview content /'+page,()=>previewCheck(page))
 
 test('Local typography and homepage assets',()=>{
- const css=readFileSync('identity.css','utf8'),home=readFileSync('index.html','utf8')
+ const css=readFileSync('identity.css','utf8'),home=readFileSync('flat-tests/index.html','utf8')
  for(const font of ['noto-bold.woff','noto-regular.woff']){
   assert.ok(css.includes(font))
   assert.equal(readFileSync(font).toString('ascii',0,4),'wOFF')
@@ -418,7 +418,7 @@ test('V7 relational projection, migration and integrity',async()=>{
 test('V7 roles, server-only isolation and form metadata',async()=>{
  const {titles,roleNames,config}=await import('./model.js')
  const {rights}=await import('./grants.js')
- assert.equal(Object.keys(roleNames).length,16)
+ assert.equal(Object.keys(roleNames).length,20)
  for(const role of Object.keys(roleNames))for(const b of Object.keys(rights(role)))assert.ok(titles[b])
  for(const b of Object.keys(titles))assert.ok(config(b).length)
  for(const file of ['operations.js','indicators.js','store.js','grants.js','relational.js','migration-007.sql','policies-007.sql','fixture.js'])assert.ok(!existsSync('dist/'+file))
@@ -430,7 +430,7 @@ test('V8 practical visit guidance covers every diagnostic page in both builds',a
  for(const k of keys){
   const steps=pathways[k.split('/')[1]]
   assert.equal(steps.length,4)
-  for(const prefix of ['', 'dist/']){
+  for(const prefix of ['flat-tests/', 'dist/']){
    const html=readFileSync(prefix+k.replace('/','-')+'.html','utf8')
    assert.ok(steps.every(t=>html.includes(t)),k)
    assert.ok(html.includes('data-book="'+k+'"'))
