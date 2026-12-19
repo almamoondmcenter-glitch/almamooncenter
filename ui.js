@@ -18,12 +18,12 @@ document.addEventListener('keydown',e=>{
 })
 find('#search')?.addEventListener('click',()=>find('header + dialog').showModal())
 find('#matches')?.parentElement.querySelector('input')?.addEventListener('input',e=>{
- const normalized=s=>s.normalize('NFKD').replace(/[\u064b-\u065f\s.ـ]/g,'').toLowerCase()
- const q=normalized(e.target.value)
+ const q=e.target.value.trim()
  const results=all('#matches a')
- results.forEach(a=>a.hidden=!normalized(a.textContent).includes(q))
- if(!find('#search-empty'))find('#matches').insertAdjacentHTML('beforeend','<p id="search-empty" role="status">لم نجد نتائج مطابقة.</p>')
- find('#search-empty').hidden=results.some(a=>!a.hidden)
+ for(const a of results)a.hidden=!window.patient16.matches(q,a.textContent,window.patient16.slug(a.getAttribute('href')))
+ const n=results.filter(a=>!a.hidden).length
+ find('#count16').textContent=!q?'':n?'عدد النتائج '+n:'لم نجد نتيجة. جرّب اختصار الفحص أو اتصل بالاستقبال على 780000254.'
+ find('#matches').scrollTop=0
 })
 if(find('.hero')){
  const slides=all('.hero article'), dots=all('.dot'), buttons=all('.controls button')
@@ -57,11 +57,10 @@ if(find('.hero')){
 function filterDirectory(){
  const input=find('#finder')
  if(!input)return
- const normalize=v=>v.toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\s\-ـ]/g,'')
- const q=normalize(input.value)
+ const q=input.value.trim()
  let count=0
  for(const el of all('[data-find]')){
-  el.hidden=!normalize(el.textContent+' '+(el.dataset.find||'')).includes(q)
+  el.hidden=!window.patient16.matches(q,el.textContent+' '+(el.dataset.find||''),window.patient16.slug(el.querySelector('h2 a')?.getAttribute('href')||''))
   if(!el.hidden)count++
  }
  for(const grid of all('.index-grid')){
@@ -81,7 +80,7 @@ for(const rail of all('.ticker .wrap>div,.rail6,.consult6 .row6')){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  rail.addEventListener('pointerenter',()=>pause=true)
  rail.addEventListener('pointerleave',()=>pause=false)
- rail.addEventListener('touchstart',()=>pause=true,{passive:true})
+ rail.addEventListener('touchstart',()=>{pause=false;state(false)},{passive:true})
  const toggle=document.createElement('button')
  toggle.className='rail-toggle'
  function state(active){

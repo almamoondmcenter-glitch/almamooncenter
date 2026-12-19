@@ -501,3 +501,78 @@ body[data-page=editor] input,body[data-page=editor] select{max-width:100%}
 .visit15 .actions{margin:15px 0 0;gap:20px;display:flex;flex-wrap:wrap}
 .visit15[lang=en]{text-align:left}
 @media(max-width:680px){.visit15>div:first-of-type{grid-template-columns:1fr;gap:12px}.visit15 article+article{border:0;border-top:1px solid #bed9d2;padding:14px 0 0}.visit15 .actions{gap:10px}.visit15.wrap{width:94%}}
+
+/* Visit planner and search */
+.planner-link16{display:block;width:fit-content;max-width:100%;margin:14px 0;padding:10px 15px;border-radius:12px;border:1px solid #b1dacf;background:#edf9f5;color:#07564b;font-weight:700}
+.match16{font-size:14px;color:#235855;margin:2px 0}
+.match16:empty{display:none}
+.calendar16{display:block;margin:12px auto}
+#planner16{--pine:#075d50;--thin:#d4e4df;--paper:#f2f8f6;--ink:#15364b;text-align:start;line-height:1.75;color:var(--ink);font-size:16px}
+#planner16 :is(h2,h3,h4,p){margin:0}
+#planner16 h2{font-size:clamp(20px,2vw,26px)}
+#planner16 h3{font-size:19px}
+#planner16 p{font-size:16px;line-height:1.85;color:#345165}
+#planner16 button,#planner16 input,#planner16 label{font:inherit}
+#planner16 :is(button,label,input[type=checkbox]){cursor:pointer}
+#planner16 :is(input[type=checkbox]){width:20px;height:20px;flex:0 0 20px;padding:0;margin:4px 0 0;accent-color:var(--pine)}
+#planner16 button:disabled{opacity:.5;cursor:default}
+#planner16 button:focus-visible,#planner16 input:focus-visible{outline:3px solid #b66c00;outline-offset:2px}
+#planner16 .plan-lead16{display:flex;align-items:center;justify-content:space-between;gap:20px;background:linear-gradient(120deg,#0a695b,#09483f);color:white;padding:clamp(18px,3vw,36px);border-radius:22px}
+#planner16 .plan-lead16 h2{margin:6px 0;font-size:clamp(23px,2.5vw,34px);color:white}
+#planner16 .plan-lead16 p{color:#effbf5;max-width:66ch}
+#planner16 .plan-lead16 span{color:#b7edd8;font-size:14px}
+#planner16 .plan-phone16{text-align:center;padding:16px 22px;background:#ffffff15;border-radius:14px;border:1px solid #ffffff42;flex-shrink:0}
+#planner16 .plan-phone16 small{color:white}
+.plan-phone16 a{color:#ffdf9b;font-weight:700;font-size:24px;display:inline-block;direction:ltr}
+.plan-grid16{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:18px;margin-top:20px;align-items:start}
+#pick16,#plan16{padding:clamp(15px,2vw,28px);background:white;box-shadow:0 8px 30px #12365309;border:1px solid var(--thin);border-radius:20px;min-width:0;scroll-margin-top:110px}
+#planner16 #pick16>label{display:block;margin-top:16px;color:#38516d;font-size:14px}
+#planner16 #q16{width:100%;border:1px solid #9cbcb6;border-radius:12px;padding:11px 13px;font-size:16px}
+#tabs16,.plan-actions16,.plan-row16,.plan-item16>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#tabs16{margin:14px 0}
+#planner16 #tabs16 button{border:1px solid var(--thin);background:var(--paper);color:var(--pine);border-radius:24px;font-weight:700;padding:6px 14px;min-height:44px;font-size:14px}
+#planner16 #tabs16 [aria-pressed=true]{background:var(--pine);color:#fff;border-color:var(--pine)}
+#choices16{max-height:min(60vh,600px);overflow:auto;scrollbar-color:#82afa1 transparent;scrollbar-width:thin;padding:4px}
+#choices16 article{animation:none}
+#choices16 label,#tasks16 label{display:flex;gap:12px;align-items:flex-start}
+#choices16 label{padding:12px 10px;margin:4px 0;border:1px solid var(--thin);border-radius:12px}
+#choices16 label:hover,#choices16 label:has(:checked){background:#e9f8f3;border-color:#278476}
+#choices16 small{font-size:13px;color:#4c6762}
+.plan-row16,.plan-item16>div{justify-content:space-between}
+#planner16 .plan-row16{font-size:14px}
+#planner16 :is(#jump16,#reset16,.plan-item16 a){color:var(--pine);text-decoration:underline;text-underline-offset:4px;font-weight:700;min-height:40px;display:inline-flex;align-items:center}
+#planner16 :is(#clear16,[data-remove]){font-weight:700;color:#934227;min-height:44px;font-size:14px}
+#planner16 #total16{display:block;color:var(--pine)}
+#planner16 :is(#empty16,#several16){border-radius:12px;padding:14px;margin:12px 0;background:var(--paper)}
+#planner16 #several16{background:#fff6dd;color:#6c4b0b}
+#planner16 .plan-item16{border-top:1px solid var(--thin);padding:14px 0}
+#planner16 h4{font-size:16px;color:var(--pine);margin:6px 0 1px}
+#planner16 #tasks16{background:var(--paper);padding:18px;border-radius:14px;margin:12px 0}
+#planner16 #tasks16 label{margin:10px 0;font-size:15px}
+#planner16 .plan-location16,#planner16 .privacy16{font-size:14px;color:#425d6a}
+.plan-actions16{margin:14px 0}
+#planner16 .plan-actions16>*{text-align:center;flex:1 1 auto;font-weight:700;min-height:46px}
+@media(max-width:850px){
+ .plan-grid16{grid-template-columns:minmax(0,1fr);gap:12px}
+ #planner16 .plan-lead16{display:block}
+ #planner16 .plan-phone16{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;margin-top:14px;padding:8px 12px}
+ #planner16 .plan-phone16 a{font-size:20px}
+ #planner16 #tabs16 button{padding:5px 10px;font-size:13px}
+ #choices16{max-height:38vh}
+}
+@media(max-width:600px){body[data-page=""] .fast14{grid-template-columns:repeat(2,minmax(0,1fr))}#planner16 .plan-actions16>*{width:100%}}
+@media print{
+ body[data-page=visit]>*:not(main),body[data-page=visit] main>*:not(.content),body[data-page=visit] main .content>*:not(#baseline),body[data-page=visit] #baseline>*:not(#planner16),
+ #planner16 :is(.plan-lead16,#pick16,.plan-actions16,button,a,.privacy16,#progress16,#empty16){display:none!important}
+ body[data-page=visit],body[data-page=visit] :is(main,.wrap,.plan-grid16,#plan16,#tasks16,.content){display:block!important;max-width:none!important;width:100%!important;padding:0!important;margin:0!important;box-shadow:none!important;border:none!important;background:white!important}
+ #planner16 :is(article,#tasks16,.plan-location16){break-inside:avoid}
+ #planner16 p,#planner16 label{font-size:11pt!important;line-height:1.65!important;color:#111!important}
+ #planner16 #tasks16{margin-top:14px!important}
+ #planner16 .plan-row16 h2{font-size:0}
+ #planner16 .plan-row16 h2:after{content:'مركز المأمون الطبي التشخيصي  /  قائمة الزيارة';font-size:16pt}
+}
+@media print{
+ body[data-page=visit] > :is(.mast,.schedule9,header,footer,dialog,.wa6,.ticker,.preview),
+ body[data-page=visit] main > .visit15{display:none!important}
+ body[data-page=visit] #plan16 .plan-location16{margin-top:14px;border-top:1px solid #bbb;padding-top:12px}
+}

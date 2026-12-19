@@ -86,7 +86,7 @@ const departments = {
  'departments/ecg':'تخطيط القلب وإيكو القلب','departments/abr':'تخطيط السمع ABR'
 }
 const legal = {privacy:'سياسة الخصوصية',terms:'الشروط والأحكام',cookies:'سياسة ملفات تعريف الارتباط',sitemap:'خريطة الموقع'}
-const pages = {'':'الرئيسية',en:'English patient guide',...Object.assign({},...Object.values(groups)),packages:'باقات الفحوصات',studies:'الدراسات والأبحاث',awareness:'التوعية الطبية',contact:'اتصل بنا',...legal,...departments,...Object.fromEntries(labPaths.map((k,i)=>[k,labs[i]])),
+const pages = {'':'الرئيسية',en:'English patient guide',visit:'خطّط لزيارتك',...Object.assign({},...Object.values(groups)),packages:'باقات الفحوصات',studies:'الدراسات والأبحاث',awareness:'التوعية الطبية',contact:'اتصل بنا',...legal,...departments,...Object.fromEntries(labPaths.map((k,i)=>[k,labs[i]])),
  ...Object.fromEntries(Object.entries(scans).map(([k,v])=>['radiology/'+k,v]))}
 const admin = ['الصفحات','الشرائح والصور','الأقسام','الأشعة','المختبرات والتحاليل','العيادات','الأطباء','الحجوزات','الزيارات المنزلية','طلبات التقارير','النتائج الطبية','الشكاوى','الاستبيانات','الوظائف والطلبات','المقالات','الأخبار','الفيديوهات','المؤتمرات','الدوام','التواصل','المستخدمون والصلاحيات','الإعدادات ومحركات البحث','سجل العمليات','النسخ الاحتياطي']
 const slides = [
@@ -1208,7 +1208,7 @@ function fields10(doc,route){
   let n
   while((n=walker.nextNode())){
    const el=n.nodeType===3?n.parentElement:n
-   if(!el||el.closest('script,style,svg,option,#roster9,#roster,#dynamic,#request,#filters,#home-news,#matches,form,.controls,.sr-only,.preview,.rail-toggle'))continue
+   if(!el||el.closest('script,style,svg,option,.planner-link16,a[href="visit.html"],a[href="/visit"],#roster9,#roster,#dynamic,#request,#filters,#home-news,#matches,form,.controls,.sr-only,.preview,.rail-toggle'))continue
    if(n.nodeType===3){
     const original=n,initial=n.textContent.trim()
     if(!initial||!/[\p{L}\p{N}]/u.test(initial))continue
@@ -1503,6 +1503,7 @@ function makeForm(root,k,selected='',item){
    else if(r.status){
     out.textContent='حالة الطلب — '+r.status+(r.date&&r.time?' • '+r.date+' • '+r.time+' بتوقيت صنعاء':'')
     form.reset()
+    window.patient16?.calendarButton(out,r)
    }
    else root.innerHTML='<div class="receipt" role="status"><strong>'+glyph('quality',24)+' '+(k==='survey'?'شكراً لتقييمك':'استلمنا طلبك')+'</strong><h3>'+esc(pages[k])+'</h3><p>رقم المتابعة <bdi>'+esc(r.ref)+'</bdi><br>رمز المتابعة <bdi>'+esc(r.code)+'</bdi></p><p>احتفظ بهما بأمان. '+(['booking','home-visit'].includes(k)?'الطلب بانتظار التأكيد.':'')+'</p><a class="btn" href="/track">متابعة الطلب</a></div>'
   }catch(err){out.textContent=err.message}
@@ -1799,7 +1800,7 @@ async function init(){
 
  document.addEventListener('click',async e=>{
   const el=e.target.closest('[data-book],[data-item],[data-share],a[href="/booking"],a[href="booking.html"]')
-  if(!el)return
+  if(!el||el.target==='_blank')return
   e.preventDefault()
   const linked=el.dataset.book&&records.find(r=>r.linked===el.dataset.book)
   if(linked?.paused==='yes'){alert('الحجز متوقف مؤقتاً');return}
@@ -1946,8 +1947,10 @@ function patientTools14(){
   const shortcuts=document.createElement('div')
   shortcuts.className='fast14 wrap'
   shortcuts.innerHTML='<a href="#appointments">'+(backend12?'طلب موعد':'حجز عبر واتساب')+'</a><a href="results.html">'+(backend12?'تحميل النتيجة':'جاهزية النتائج')+'</a><a href="https://www.google.com/maps/dir/?api=1&amp;destination=15.3363309,44.2215063">الاتجاهات</a>'
+  shortcuts.insertAdjacentHTML('beforeend','<a href="visit.html">خطّط لزيارتك</a>')
   main.prepend(shortcuts)
  }
+ if(matches?.parentElement?.querySelector('input')?.value)matches.parentElement.querySelector('input').dispatchEvent(new Event('input'))
  if(page==='clinics'&&$('#roster')){
   const panel=document.createElement('div')
   panel.className='fast14'
@@ -1987,6 +1990,7 @@ function patientTools14(){
      if(r.file){pdf(r.file);out.textContent='Download started. Save your report in a private location.'}
      else if(r.status)out.textContent=({'مؤكد':'Confirmed','قيد المراجعة':'Pending review','ملغى':'Cancelled','مرفوض':'Declined','مكتمل':'Completed'}[r.status]||r.status)+(r.date?' • '+r.date+' '+r.time+' (Sana’a)':'')
      else out.textContent='Pending center confirmation. Save your reference '+r.ref+' and tracking code '+r.code+' privately.'
+     if(r.status)window.patient16?.calendarButton(out,r,true)
     }catch{out.textContent='Unable to complete the request. Check your details or call the center before retrying.'}
     finally{btn.disabled=false}
    }

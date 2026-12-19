@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+/* Typography is supplied locally by identity.css. */
 :root{--navy:#103859;--teal:#007e78;--line:#dce9ee}
 *{box-sizing:border-box}
 body{margin:0;font:600 16px/1.8 Cairo,Tahoma,Arial,sans-serif;color:var(--navy)}
