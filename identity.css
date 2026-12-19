@@ -393,8 +393,8 @@ body[data-page=admin]:has(.desk7) .page-title{display:none}
 #roster{scroll-margin-top:100px}
 .guide8{background:#e4f5f4;border-color:#cae8e8;color:#134957;font-size:15px;line-height:1.95}
 .photo9{display:block;width:min(100%,305px);aspect-ratio:1;border-radius:18px;background-repeat:no-repeat;background-size:405% 405%;margin:0 auto 15px}
-.lab9{background-image:url(diagnostic.png)}
-.clinic9{background-image:url(specialties.png)}
+.lab9{background-image:url(diagnostic.webp)}
+.clinic9{background-image:url(specialties.webp)}
 .clinic8 summary .clinic9{width:84px;flex:none;margin:0;border-radius:14px}
 .clinic8 .faq summary{justify-content:flex-start}
 .clinic8 .faq summary:after{margin-right:auto}
@@ -459,8 +459,34 @@ body[data-page=editor] textarea{min-height:190px}
 .cell9-13{background-position:33.40% 99.76%}
 .cell9-14{background-position:66.58% 99.76%}
 .cell9-15{background-position:99.76% 99.76%}
-.photo9.digital9{background-image:url(visitors.png);margin:0 auto 16px;width:min(100%,260px);padding:0;background-color:transparent}
+.photo9.digital9{background-image:url(visitors.webp);margin:0 auto 16px;width:min(100%,260px);padding:0;background-color:transparent}
 .clinic8 summary img{width:80px;height:80px;object-fit:cover;border-radius:10px}
 .policy9 p,#dynamic .panel p{white-space:pre-line}
 body[data-page=editor] input,body[data-page=editor] select{max-width:100%}
 @media(max-width:600px){.clinic8 summary{font-size:15px}.schedule9 .actions,.schedule9 .actions a{white-space:normal;flex-wrap:wrap}.mast #top-social{display:flex;align-items:center}}
+
+/* Patient shortcuts, appointment windows and offers */
+.fast14{display:flex;gap:.55rem;justify-content:center;align-items:stretch;margin:1rem auto;flex-wrap:wrap}
+.fast14 a,.fast14 button{font:inherit;font-weight:700;border:1px solid #c6dfdc;border-radius:14px;padding:.65rem 1rem;color:#08544f;background:#f1faf8;cursor:pointer;text-align:center;display:grid;place-items:center;min-height:46px}
+.fast14 :first-child{background:#075e57;color:white}
+.fast14 :is(a,button):hover{background:#163950;color:white}
+.deal14{background:#edf8f5;border-inline-start:4px solid #057869;border-radius:10px;padding:1rem;margin:.75rem 0;white-space:pre-line}
+.stamp14{font-size:.9rem;color:#315553}
+.english form{display:grid;gap:12px;padding:10px 0;max-width:580px}
+.english form label{display:block;text-align:left}
+.english form :is(input:not([type=checkbox]),select){display:block;width:100%;min-height:44px}
+.english output,.receipt,.panel{overflow-wrap:anywhere}
+:focus-visible{outline:3px solid #af5a00;outline-offset:4px}
+#book{max-height:90dvh;overscroll-behavior:contain}
+#book>form[method=dialog]{position:sticky;top:0;z-index:3;width:fit-content;margin-inline-start:auto}
+.slots12 button{min-width:66px;min-height:44px}
+@media(max-width:600px){
+.fast14{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:96%;gap:5px}
+.fast14 a,.fast14 button{font-size:13px;padding:8px 3px;line-height:1.55}
+#book{width:96vw;max-width:96vw;padding:14px}
+#book .fields,.english .fields,.directory-filters{grid-template-columns:minmax(0,1fr)}
+#book :is(fieldset,input,select,textarea),.english :is(input,select),.directory-filters>*{min-width:0;max-width:100%}
+#book :is(input,select,textarea),.english input{font-size:16px}
+.week11 button,.dates11 button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}}
