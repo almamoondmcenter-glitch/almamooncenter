@@ -1,0 +1,1 @@
+const labRoot=document.querySelector('.lab-directory');if(labRoot){const field=labRoot.querySelector('.lab-search');const refresh=()=>labRoot.querySelectorAll('.lab-index-group').forEach(g=>g.hidden=![...g.querySelectorAll('[data-lab-search]')].some(a=>!a.hidden));field?.addEventListener('input',()=>queueMicrotask(refresh));window.addEventListener('load',refresh);}
