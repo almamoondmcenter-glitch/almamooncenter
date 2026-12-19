@@ -1144,9 +1144,11 @@ const drafts=texts.map(([title,summary,text,ref,image],i)=>({
 }))
 
 const noticesForVisitors=[
+ {id:'reports-desk-15',type:'news',title:'رقم مخصص للاستفسار عن التقارير',category:'خدمات المراجعين',summary:'للسؤال عن جاهزية نتيجة أو تنسيق استلام نسخة، اتصل بقسم التقارير على 776655889.',text:'احتفظ بالإيصال عند الاتصال، واذكر نوع الفحص وتاريخ إجرائه. إذا كان طلبك يشمل أكثر من فحص فاسأل عن كل بند على حدة. لا تنشر أرقام الملفات أو رموز الاستلام في التعليقات.',approved:true},
+ {id:'prepare-visit-15',type:'news',title:'دليل التحضير للفحوصات قبل الزيارة',category:'إرشادات الزيارة',summary:'تضم صفحات الأشعة والمختبر والتخطيط تعليمات مرتبطة بكل فحص وأسئلة تساعدك عند استلام التقرير.',text:'استخدم البحث للوصول إلى اسم الفحص ثم افتح فقرة «قبل الفحص وبعده». إذا كانت لديك إحالتان بمتطلبات مختلفة فاسأل القسم عن ترتيب الزيارة قبل بدء التحضير.',link:'services.html',approved:true},
  {id:'welcome-video',type:'video',title:'دليل زيارة مركز المأمون',category:'التعريف بالمركز',summary:'فيديو تعريفي صامت • 20 ثانية',text:'مركز المأمون الطبي التشخيصي، تشخيص سليم لعلاج آمن. خدماتنا تشمل الأشعة التشخيصية والمختبرات والعيادات. ابحث عن طبيبك بالتخصص أو اليوم ثم اطلب موعداً. المركز مفتوح على مدار الساعة، وتختلف مواعيد الاستقبال بحسب الطبيب. صنعاء، شارع تعز، جولة تعز. الرقم المجاني 8000096 وخدمة العملاء 780000254.',link:'/intro.mp4',approved:true},
  {id:'hours-announcement',type:'news',title:'المركز يستقبلكم طوال أيام الأسبوع',category:'إعلانات',summary:'يفتح مركز المأمون الطبي التشخيصي أبوابه على مدار 24 ساعة يومياً في صنعاء، شارع تعز، جولة تعز.',text:'تختلف مواعيد الأطباء عن الدوام العام للمركز. راجع دليل العيادات قبل الزيارة، أو تواصل مع خدمة العملاء على الرقم 780000254 لتأكيد الموعد.',approved:true},
- {id:'directory-announcement',type:'news',title:'دليل العيادات ومواعيد الأطباء',category:'خدمات المراجعين',summary:'يمكنكم البحث باسم الطبيب أو التخصص أو يوم الزيارة من صفحة العيادات الطبية.',text:'اختاروا بطاقة الطبيب للاطلاع على ساعات الاستقبال. بعد إرسال الطلب احتفظوا برقم المتابعة والرمز السري لمراجعة حالته. يتم تأكيد الموعد من الإدارة.',approved:true}
+ {id:'directory-announcement',type:'news',title:'دليل العيادات ومواعيد الأطباء',category:'خدمات المراجعين',summary:'يمكنكم البحث باسم الطبيب أو التخصص أو يوم الزيارة من صفحة العيادات الطبية.',text:'اختاروا بطاقة الطبيب للاطلاع على ساعات الاستقبال. قبل الحضور تأكّدوا من الموعد مع الاستقبال، فقد تختلف ساعات عمل العيادة عن دوام المركز.',approved:true}
 ]
 
 
@@ -1354,7 +1356,7 @@ const image=r=>r.image?'<img loading="lazy" alt="'+esc(r.alt||r.title)+'" src="'
 const mediaPath=r=>r.link==='/intro.mp4'&&preview?'intro.mp4':esc(r.link)
 const card=r=>`<article class="panel">${image(r)||(r.type==='news'?glyph('news',31):'')}${r.type==='video'&&/\.(mp4|webm)(\?|$)/i.test(r.link||'')?'<video controls playsinline preload="none" aria-label="'+esc(r.title)+'" src="'+mediaPath(r)+'"></video>':''}<strong>${esc(r.category)}</strong><h2>${esc(r.title)}</h2><small>${esc([r.author,r.date].filter(Boolean).join(' • '))}</small><p>${esc(r.summary)}</p><p>${esc(r.text)}</p><b>${esc(r.schedule)}</b>
  ${more12(r)} ${r.price&&r.showPrice!=="no"?'<p>التكلفة '+esc(r.price)+'</p>':''}${r.requirements?'<p>المتطلبات '+esc(r.requirements)+'</p>':''}
- ${r.link?'<a rel="noopener noreferrer" href="'+mediaPath(r)+'">'+(r.type==='article'?'المصدر الطبي':'فتح الرابط')+' ↗</a>':''}
+ ${r.link?'<a rel="noopener noreferrer" href="'+mediaPath(r)+'">'+(r.type==='article'?'المصدر الطبي':r.id==='prepare-visit-15'?'فتح دليل الفحوصات':'فتح الرابط')+' ↗</a>':''}
  ${['doctor','clinic','lab','department','scan','package'].includes(r.type)&&r.paused!=='yes'?'<button class="btn" data-item="'+esc(r.id)+'">حجز موعد</button>':''}
  ${r.type==='article'&&!preview?'<button class="outline" data-share="'+esc(r.id)+'">مشاركة</button>':''}</article>`
 // GitHub Pages: no patient records or medical forms are sent from this static site.
@@ -1402,7 +1404,7 @@ function makeForm(root,k,selected='',item){
   root.innerHTML='<section class="panel"><h2>التواصل مع '+(reports?'قسم التقارير':'خدمة العملاء')+'</h2><p>الإرسال الإلكتروني لهذه الخدمة غير متاح على هذا الموقع حالياً. يرجى الاتصال بالمركز. لا تضع بياناتك الشخصية أو رموزك في رسائل عامة.</p><a class="btn" href="tel:+967'+(reports?'776655889':'780000254')+'">اتصال · '+(reports?'776655889':'780000254')+'</a></section>'
   return
  }
- if(k==='careers'&&!names('job').length){root.textContent=preview&&!backend12?'تظهر الوظائف المنشورة ونموذج التقديم بعد الاتصال بالخادم.':'لا توجد وظائف منشورة حالياً. عند فتح التقديم ستظهر شروط الوظيفة ونموذج إرسال السيرة الذاتية هنا.';return}
+ if(k==='careers'&&!names('job').length){root.textContent=preview&&!backend12?'للاستفسار عن فرص العمل، تواصل مع إدارة المركز.':'لا توجد وظائف منشورة حالياً. عند فتح التقديم ستظهر شروط الوظيفة ونموذج إرسال السيرة الذاتية هنا.';return}
  const preset=selection(selected,item);if(item?.linked)preset.department=selection(selected).department
  if(selected==='clinics'||selected==='laboratory'||selected==='radiology')preset.exam=''
  const lists={department:[...Object.values(departments),'العيادات الطبية',...(names('package').length?[pages.packages]:[]),...names('department')],doctor:names('doctor'),type:['شكوى','اقتراح'],job:names('job')}
@@ -1525,7 +1527,7 @@ const pages11={
  sitemap:['اختصارات الزيارة','تصفّح الفحوصات بحسب القسم أو انتقل إلى دليل الأطباء لاختيار عيادة. تتوفر معلومات الاتصال والموقع من صفحة التواصل.','services','فتح دليل الخدمات']
 }
 function enrich11(fields,d){
- const guide=guides11[page.split('/')[1]],extra=pages11[page]
+ const guide=guides11[page.split('/')[1]],extra=(['archive','packages','media','conferences','contact','videos'].includes(page)||onPages9&&page==='cookies')?null:pages11[page]
  if(!guide&&!extra)return
  const box=document.createElement('section')
  box.className='guide11'
@@ -1624,7 +1626,7 @@ function finish11(){
  const jump=location.hash.slice(1)
  if(jump.startsWith('profile-')||jump==='appointments'||jump==='roster')document.getElementById(jump)?.scrollIntoView()
  const feed=$('#dynamic')
- if(feed&&!feed.textContent.trim()&&['studies','conferences','videos','media','archive'].includes(page)&&!feed.children.length){
+ if(feed&&!feed.textContent.trim()&&['videos','media','archive'].includes(page)&&!feed.children.length){
   feed.innerHTML='<p class="empty11">'+({studies:'لم تُنشر دراسات في هذا القسم بعد.',conferences:'لا توجد مشاركات منشورة حالياً.',packages:'لا توجد باقات معلنة حالياً. يمكنك طلب فحص منفرد من الجدول أدناه.',videos:'يمكنك متابعة مقاطع المركز عبر قناة يوتيوب.',media:'لا توجد أخبار منشورة حالياً.',archive:'لا توجد أخبار مؤرشفة حالياً.'})[page]+'</p>'
  }
 }
@@ -1705,7 +1707,10 @@ function display(){
  }
  const seo=of('seo').find(x=>x.target===(page||'/'))
  if(seo){document.title=seo.title;$('meta[name=description]').content=seo.summary||seo.title}
- if($('#filters')){
+ if($('#filters')&&!items.length&&['conferences','awareness'].includes(page)){
+  $('#filters').hidden=true
+  dynamic.replaceChildren()
+ }else if($('#filters')){
   const cats=type==='article'?[...new Set([...categories,...items.map(x=>x.category).filter(Boolean)])]:[...new Set(items.map(x=>x.category).filter(Boolean))]
   $('#filters').innerHTML='<div class="fields"><label>البحث<input id="term"></label><label>التصنيف<select id="cat"><option value="">الكل</option>'+options(cats)+'</select></label><label>تاريخ النشر<input id="when" type="date"></label></div>'
   const filter=()=>{
@@ -1748,7 +1753,7 @@ function display(){
   if(a){a.querySelector('.hero-title').textContent=x.title;a.querySelector('p').textContent=x.text||'';if(x.image)a.querySelector('img').src=x.image}
  })
  if(page==='packages'&&items.length)dynamic.classList.add('grid')
- if(page==='packages'&&!items.length&&$('#notice6'))$('#notice6').insertAdjacentHTML('afterbegin','<h2>الاستفسار عن الباقات والأسعار</h2><p>لا توجد باقات منشورة سارية حالياً. تواصل مع الاستقبال لمعرفة الفحوصات المتاحة وأسعارها.</p><a class="btn" href="tel:+967780000254">الاتصال بالاستقبال</a>')
+ if(page==='packages'&&!items.length&&$('#notice6'))$('#notice6').insertAdjacentHTML('beforeend','<p>لمعرفة أسعار اليوم اطلب عرضًا يبيّن الفحوصات المشمولة والرسوم الإضافية وتاريخ انتهاء العرض.</p>')
  if(['packages','studies'].includes(page)&&items.length)$('#notice6').hidden=true
  const stripItem=x=>'<a rel="noopener" href="'+(x.link?esc(x.link):(preview?'contact.html':'/contact'))+'">'+image(x)+esc(x.title)+'</a>'
  for(const [id,type] of [['insurer','insurer'],['certificate','certificate'],['paylinks','payment']]){
@@ -2015,7 +2020,7 @@ function draw12(manager){
  if(linked.image&&$('.reserve .photo9'))$('.reserve .photo9').outerHTML=image(linked)
  target.insertAdjacentHTML('afterbegin','<section class="guide11"><strong>'+esc(linked.summary)+'</strong><p style="white-space:pre-line">'+esc(linked.text)+'</p>'+more12(linked)+'<p>'+esc(linked.requirements)+'</p><b>'+esc(linked.schedule)+'</b>'+(linked.price&&linked.showPrice!=='no'?'<p>'+esc(linked.price)+'</p>':'')+(linked.paused==='yes'?'<p>الحجز متوقف حالياً</p>':'')+'</section>')
  }
- const selected=(onPages9&&['careers','results','survey','request-report','complaints','home-visit'].includes(page)?[]:of('source')).filter(r=>r.location===page||(page==='radiology/doppler'&&r.location==='radiology/ultrasound'))
+ const selected=of('source').filter(r=>!['videos','conferences','archive','contact','careers','complaints','home-visit','request-report','survey'].includes(page)||!r.id.startsWith('source12-')||!!config10.items[r.id]).filter(r=>r.location===page||(page==='radiology/doppler'&&r.location==='radiology/ultrasound'))
  const wrap=$('#baseline')||main.querySelector('.content')||main
  if(selected.length){
  const article=document.createElement('section');article.className='guide11'
