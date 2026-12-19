@@ -1,0 +1,1 @@
+Added 146 exams to existing HTML pages and services directory. Conventional exams are a separate group within X-ray. Corrected MRA/MRV. PTA is listed in hearing page, distinct from ABR. Medical content requires clinical review. Static HTML changes may be overwritten by build.js; generator not updated. No live deployment or browser testing performed.
