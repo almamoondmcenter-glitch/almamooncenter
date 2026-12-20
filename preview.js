@@ -1603,7 +1603,7 @@ function schedule9(){
 }
 function finish11(){
  if(!preview)return
- if($('.mast-center .btn')&&($('#service11')||page==='clinics'))$('.mast-center .btn').href=page==='clinics'?'#roster':'#appointments'
+ 
  if(page==='booking'&&$('#request')&&$('#service11')){
   $('#request').innerHTML='<a class="btn" href="#appointments">اختر خدمة ووقت الزيارة ↓</a>'
  }
@@ -1623,12 +1623,12 @@ function finish11(){
   for(const a of document.querySelectorAll('a[href="#appointments"]'))a.href='#roster'
   if(location.hash==='#appointments')$('#roster').scrollIntoView()
  }
- for(const b of document.querySelectorAll('[data-book="clinics"]')){b.removeAttribute('data-book');b.onclick=()=>location.assign('clinics.html#roster')}
+ 
  const jump=location.hash.slice(1)
  if(jump.startsWith('profile-')||jump==='appointments'||jump==='roster')document.getElementById(jump)?.scrollIntoView()
  const feed=$('#dynamic')
  if(feed&&!feed.textContent.trim()&&['videos','media','archive'].includes(page)&&!feed.children.length){
-  feed.innerHTML='<p class="empty11">'+({studies:'لم تُنشر دراسات في هذا القسم بعد.',conferences:'لا توجد مشاركات منشورة حالياً.',packages:'لا توجد باقات معلنة حالياً. يمكنك طلب فحص منفرد من الجدول أدناه.',videos:'يمكنك متابعة مقاطع المركز عبر قناة يوتيوب.',media:'لا توجد أخبار منشورة حالياً.',archive:'لا توجد أخبار مؤرشفة حالياً.'})[page]+'</p>'
+  feed.innerHTML='<p class="empty11">'+({studies:'لم تُنشر دراسات في هذا القسم بعد.',conferences:'لا توجد مشاركات منشورة حالياً.',packages:'لا توجد باقات معلنة حالياً. يمكنك طلب فحص منفرد من صفحة الحجز.',videos:'يمكنك متابعة مقاطع المركز عبر قناة يوتيوب.',media:'لا توجد أخبار منشورة حالياً.',archive:'لا توجد أخبار مؤرشفة حالياً.'})[page]+'</p>'
  }
 }
 function display(){
@@ -1806,13 +1806,13 @@ async function init(){
   if(linked?.paused==='yes'){alert('الحجز متوقف مؤقتاً');return}
   if(el.dataset.item&&records.find(x=>x.id===el.dataset.item)?.paused==='yes'){alert('الحجز متوقف مؤقتاً');return}
   if(el.dataset.share){
-   const url=location.origin+'/awareness#post-'+el.dataset.share
+   const url=new URL('awareness.html',location.href).href+'#post-'+el.dataset.share
    if(navigator.share)await navigator.share({url}).catch(()=>{})
    else prompt('انسخ رابط المقال',url)
    return
   }
   if(page==='clinics'&&!el.dataset.item&&$('#roster')){$('#roster').scrollIntoView();return}
-  if(!el.dataset.book&&!el.dataset.item&&!$('#service11')&&onPages9){location.assign('booking.html#appointments');return}
+  if(!el.dataset.book&&!el.dataset.item&&!$('#service11')&&onPages9){location.assign('booking.html');return}
   if(!el.dataset.book&&!el.dataset.item&&$('#service11')){$('#appointments').scrollIntoView();$('#service11').focus({preventScroll:true});return}
   makeForm($('#book section'),'booking',el.dataset.book,linked||records.find(x=>x.id===el.dataset.item))
   if(el.dataset.date11){
@@ -2010,7 +2010,7 @@ function draw12(manager){
  for(const [k,v] of Object.entries(meta))if(Object.hasOwn(pages,k)&&v.hidden&&!manager)document.querySelectorAll('a[href="'+file(k)+'"]').forEach(a=>a.hidden=true)
  const setMeta=(key,val)=>{
   if(!val)return
-  let tag=document.querySelector('meta[name="'+key+'"]')||document.createElement('meta')
+  let tag=document.querySelector('meta[name="'+key+'"],meta[property="'+key+'"]')||document.createElement('meta')
   tag.setAttribute(key.startsWith('og:')?'property':'name',key);tag.content=val;document.head.append(tag)
  }
  if(m.title)document.title=m.title
@@ -2049,7 +2049,7 @@ function draw12(manager){
  const r=of('doctor').find(x=>x.id===args.get('doctor'))
  if(r){
  const profile=document.getElementById('profile-'+r.id)
- if(profile){main.replaceChildren(profile);profile.classList.add('wrap','content');document.title=r.title;profile.insertAdjacentHTML('beforeend','<a href="clinics.html">دليل الأطباء</a>')}
+ if(profile){main.replaceChildren(profile);profile.classList.add('wrap','content');const heading=profile.querySelector('.profile-header h2');if(heading){const h1=document.createElement('h1');h1.textContent=heading.textContent;heading.replaceWith(h1)}document.title=r.title;setMeta('description',r.summary||r.title);profile.insertAdjacentHTML('beforeend','<a href="clinics.html">دليل الأطباء</a>')}
  }}
  if(!page&&!args.has('layout12')&&Array.isArray(studio.order)){
  const home=$('.layout6')

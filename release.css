@@ -1,0 +1,38 @@
+/* Public release: compact shared header, focus and booking. */
+.mast .wrap{display:grid;grid-template-columns:minmax(230px,1fr) auto auto;align-items:center;gap:12px;padding-block:9px;min-height:0}
+.mast .mast-left{grid-column:1;grid-row:1;display:flex;justify-content:flex-start;align-items:center;gap:8px;text-align:start;flex-direction:row;justify-self:stretch}
+.mast .mast-left .toplinks6{display:none}
+.mast .mast-center{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.mast .mast-center strong,.mast .jump9{display:none}
+.mast #lang{grid-column:3;grid-row:1;min-height:44px;display:flex;align-items:center;justify-content:center}
+.mast .brand{direction:rtl;display:flex;align-items:center;gap:9px;text-align:start;max-width:100%}
+.mast .brand img{width:52px;height:52px;object-fit:contain}
+.mast .brand span{font-size:clamp(13px,1.25vw,19px);line-height:1.4}
+.mast .brand small{font-size:10px}
+.mast .btn,.mast .release-link{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:8px 15px}
+.mast .release-link{border:1px solid currentColor;border-radius:8px;text-decoration:none}
+header .wrap{min-height:54px}
+@media(min-width:1281px){header #toggle{display:none!important}}
+@media(max-width:1280px){header #toggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}}
+@media(max-width:680px){.mast .wrap{grid-template-columns:minmax(0,1fr) auto;gap:6px;padding-block:6px}.mast .mast-left{grid-column:1;grid-row:1;min-width:0}.mast #lang{grid-column:2;grid-row:1}.mast .mast-center{grid-column:1/-1;grid-row:2;justify-content:stretch}.mast .mast-center a{flex:1;font-size:13px;padding:6px 8px;min-height:44px}.mast .brand img{width:43px;height:43px}.mast .brand small{font-size:9px}.mast .brand span{font-size:13px}.mast .release-phone{white-space:nowrap} }
+:where(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #087f72!important;outline-offset:3px!important}
+.release-booking,.release-directory{max-width:980px;margin:24px auto;padding:clamp(15px,3vw,30px);border:1px solid #d8e7e3;border-radius:16px;background:#fff;color:#1b3935;box-shadow:0 5px 25px #12443b0b}
+.release-booking h1,.release-directory h2{margin:0 0 12px;line-height:1.5}
+.release-booking p,.release-directory p{line-height:1.8}
+.release-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0}
+.release-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-weight:700}
+.release-field select,.release-field input,.release-directory input{box-sizing:border-box;width:100%;min-height:48px;border:1px solid #a4bcb6;border-radius:8px;padding:8px 10px;background:#fff;color:#173a30;font:inherit}
+.release-field [hidden],[hidden]{display:none!important}
+.release-note{padding:14px;border-radius:9px;background:#edf6f3;border-inline-start:4px solid #087f72;line-height:1.8}
+.release-consent{display:flex;gap:10px;align-items:flex-start;margin-block:16px;font-weight:normal;line-height:1.7}
+.release-consent input{flex:none;margin-block-start:6px;min-width:18px;min-height:18px;accent-color:#087f72}
+.release-summary{white-space:pre-line;margin-block:16px;padding:14px;border:1px solid #d8e7e3;border-radius:9px;background:#f6faf9;line-height:1.8}
+.release-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.release-primary{min-height:48px;background:#087f72;color:white!important;border:0;border-radius:8px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;text-decoration:none}
+.release-primary:hover{background:#08695f}.release-primary:disabled{opacity:.6;cursor:not-allowed}
+.release-directory details{border:1px solid #d8e7e3;border-radius:8px;margin:10px 0;padding:8px 12px}
+.release-directory summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.release-directory ul{columns:2;list-style:none;padding:0}.release-directory li{break-inside:avoid;margin:5px 0}.release-directory li a{display:block;padding:8px 4px;line-height:1.6}
+#matches a[hidden]{display:none!important}
+@media(max-width:600px){.release-grid{grid-template-columns:1fr}.release-directory ul{columns:1}.release-booking,.release-directory{margin:15px auto}.release-actions>*{flex:1}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}

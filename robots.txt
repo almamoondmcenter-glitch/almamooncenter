@@ -1,3 +1,5 @@
 User-agent: *
-Allow: /
+Disallow: /almamooncenter/admin.html
+Disallow: /almamooncenter/control.html
+Disallow: /almamooncenter/editor.html
 Sitemap: https://almamoondmcenter-glitch.github.io/almamooncenter/sitemap.xml

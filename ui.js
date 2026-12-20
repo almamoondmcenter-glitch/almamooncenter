@@ -52,7 +52,7 @@ if(find('.hero')){
   if(Math.abs(dx)>50){play(false);show(index+Math.sign(dx))}
  }
  show(0)
- play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+ play(false)
 }
 function filterDirectory(){
  const input=find('#finder')
@@ -88,7 +88,7 @@ for(const rail of all('.ticker .wrap>div,.rail6,.consult6 .row6')){
   toggle.setAttribute('aria-label',active?'إيقاف الحركة':'تشغيل الحركة')
   toggle.dataset.run=active?'1':'0'
  }
- state(!reduced.matches)
+ state(false)
  toggle.onclick=()=>state(toggle.dataset.run!=='1')
  rail.after(toggle)
  const adjust=()=>toggle.hidden=rail.scrollWidth<=rail.clientWidth+2
