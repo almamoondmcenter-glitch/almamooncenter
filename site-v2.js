@@ -72,7 +72,7 @@ for(const f of document.querySelectorAll('form[data-am-book]')){
   ev.preventDefault();if(!f.reportValidity()||!assess())return;
   const m=['السلام عليكم، أود تنسيق موعد في مركز المأمون.','الموعد المفضل بتوقيت صنعاء: '+datetime.value+' '+t.value];
   if(consent.checked){m.push('الخدمة: '+localName());if(name?.value.trim())m.push('الاسم: '+name.value.trim());if(phone?.value.trim())m.push('الهاتف: '+phone.value.trim());if(f.elements.area?.value.trim())m.push('الحي: '+f.elements.area.value.trim());if(f.elements.note?.value.trim())m.push('رسالة إدارية: '+f.elements.note.value.trim());}
-  m.push('يرجى تأكيد الموعد مع الاستقبال.');wa(m.join('\n'));
+  m.push('يرجى تأكيد الموعد مع الاستقبال.');if(window.AM_DB){window.AM_DB.submitBooking(f,()=>wa(m.join('\n')));return;}wa(m.join('\n'));
  });
 }
 for(const f of document.querySelectorAll('form[data-am-message]')){
@@ -85,7 +85,7 @@ for(const f of document.querySelectorAll('form[data-am-message]')){
    const label=e.dataset.label;if(label)parts.push(label+': '+e.value.trim());
   }
   parts.push('أرجو التواصل معي لتأكيد الإجراء.');
-  wa(parts.join('\n'));
+  if(window.AM_DB){window.AM_DB.submitMessage(f,()=>wa(parts.join('\n')));return;}wa(parts.join('\n'));
  });
 }
 document.querySelectorAll('[data-am-search]').forEach(input=>{
