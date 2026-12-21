@@ -268,7 +268,7 @@ a.box6:hover,.consult6 a:hover span,.rail6 a:hover{transform:translateY(-4px);ba
 .intro6 p{margin:0 0 6px;line-height:2}
 .pillars,.circles6{width:94%;margin:auto}
 .pillars .box6,.editorial6 .box6{border-width:4px;min-height:225px}
-.service6{background:linear-gradient(#d2efb9da,#d2efb9ed),url(medical-art-cell.svg) center/cover;border-radius:12px;text-align:center;padding:18px 3%}
+.service6{background:linear-gradient(#d2efb9da,#d2efb9ed),url(photo3.webp) center/cover;border-radius:12px;text-align:center;padding:18px 3%}
 .rail6{padding:12px 4px;gap:16px}
 .rail6 a{padding:17px;background:white;border-radius:14px;transition:.25s;border:1px solid var(--line);justify-content:center}
 .quick6 .box6,.circles6 .box6,.stack6 details{background:linear-gradient(140deg,#c8e6af,#a9d487);border:0;min-height:235px}
@@ -393,8 +393,8 @@ body[data-page=admin]:has(.desk7) .page-title{display:none}
 #roster{scroll-margin-top:100px}
 .guide8{background:#F1F5F9;border-color:#F1F5F9;color:#166534;font-size:15px;line-height:1.95}
 .photo9{display:block;width:min(100%,305px);aspect-ratio:1;border-radius:18px;background-repeat:no-repeat;background-size:405% 405%;margin:0 auto 15px}
-.lab9{background-image:url(medical-art-micro.svg)}
-.clinic9{background-image:url(medical-art-heart.svg)}
+.lab9{background-image:url(diagnostic.webp)}
+.clinic9{background-image:url(specialties.webp)}
 .clinic8 summary .clinic9{width:84px;flex:none;margin:0;border-radius:14px}
 .clinic8 .faq summary{justify-content:flex-start}
 .clinic8 .faq summary:after{margin-right:auto}
@@ -459,7 +459,7 @@ body[data-page=editor] textarea{min-height:190px}
 .cell9-13{background-position:33.40% 99.76%}
 .cell9-14{background-position:66.58% 99.76%}
 .cell9-15{background-position:99.76% 99.76%}
-.photo9.digital9{background-image:url(medical-art-lab.svg);margin:0 auto 16px;width:min(100%,260px);padding:0;background-color:transparent}
+.photo9.digital9{background-image:url(visitors.webp);margin:0 auto 16px;width:min(100%,260px);padding:0;background-color:transparent}
 .clinic8 summary img{width:80px;height:80px;object-fit:cover;border-radius:10px}
 .policy9 p,#dynamic .panel p{white-space:pre-line}
 body[data-page=editor] input,body[data-page=editor] select{max-width:100%}
