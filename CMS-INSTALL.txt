@@ -1,0 +1,5 @@
+1. Back up Supabase database and website. Test on staging first.
+2. Run cms-upgrade.sql in Supabase SQL Editor. Existing am_web_admin_session() must return a JSON-compatible object with role. No existing tables are deleted.
+3. Upload flat website files to GitHub. SQL is for SQL Editor only; do not publish it if not needed.
+4. Sign in with MFA. Open advanced content, add a draft, save, reload and edit. Publish a test item and check the selected public page. Test anon cannot read drafts or write, and non-content staff cannot write.
+5. This version adds content blocks; it does not replace static page content or modify actual doctor/booking catalog records. Images refer to existing local files. No patient data in CMS. No live testing performed.
