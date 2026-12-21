@@ -19,6 +19,7 @@ function routeFor(el){
  let id=identifier(raw);
  if(id)return urlFor(id);
  const href=el.getAttribute('href')||'';
+ if(href==='#appointments'&&document.querySelector('section#appointments'))return '';
  if(href==='#appointments'||href==='/booking'||href==='booking.html'||href.endsWith('booking.html#appointments')||el.hasAttribute('data-book')||el.hasAttribute('data-item')){
   const path=location.pathname.split('/').pop().replace(/\.html$/,'');
   return urlFor(identifier(path),null,el.dataset.date11);
