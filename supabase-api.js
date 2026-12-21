@@ -87,7 +87,8 @@ function submitMessage(f,wa){
  if(k==='survey')names.push('rating');if(k==='complaint')names.push('comment');if(k==='careers')names.push('degree','specialty','experience');
  return submit(f,k,fields(f,names),wa)
 }
-window.AM_DB=Object.freeze({ready,rpc,auth,message,statusAr,submitBooking,submitMessage});
+const cms=(method='GET',query='',data,staff=false)=>call('/rest/v1/am_cms_entries?'+query,method,data,staff);
+window.AM_DB=Object.freeze({ready,rpc,auth,message,statusAr,submitBooking,submitMessage,cms});
 document.addEventListener('DOMContentLoaded',()=>{
  for(const f of document.querySelectorAll('form[data-am-book]')){
   const group=f.elements.group;

@@ -56,11 +56,11 @@ function dashboard(){
  const identity=el('div');identity.append(heading('لوحة إدارة مركز المأمون'),el('p','الدور: '+roleAr[role]+' · تحقق بخطوتين · لا توجد بيانات طبية منشورة'));
  header.append(identity,button('تسجيل الخروج',()=>logout()));
  const tabs=el('nav','',{class:'am-admin-tabs','aria-label':'أقسام الإدارة'}),body=el('div','',{class:'am-admin-body'});
- root.append(header,tabs,body);
+ const shell=el('div','',{class:'cms-shell'});shell.append(tabs,body);root.append(header,shell);
  const allowed=[];
  if(roles[role].length)allowed.push(['requests','طلبات الخدمات',requests]);
  if(role==='manager'||role==='reception')allowed.push(['doctors','حالة حجز الأطباء',doctors]);
- if(role==='manager'||role==='content')allowed.push(['content','إدارة المحتوى',content]);
+ if(role==='manager'||role==='content')allowed.push(['content','تحديثات الصفحات',content],['cms','إدارة المحتوى المتقدمة',cms]);
  if(role==='manager')allowed.push(['settings','إعدادات الموقع',settings]);
  function open(name){
   const item=allowed.find(x=>x[0]===name)||allowed[0];
@@ -150,6 +150,20 @@ async function settings(host){
   const save=button('حفظ إعدادات التشغيل',async()=>{if(i.checked&&!confirm('أكد أنك راجعت الخصوصية والصلاحيات وحماية استقبال الطلبات قبل تشغيلها.'))return;save.disabled=true;try{await secureRPC('am_web_admin_settings',{p_intake:i.checked,p_analytics:a.checked});out.textContent='تم حفظ الإعدادات.'}catch(e){showError(out,e)}finally{save.disabled=false}},'am-btn');
   p.append(il,al,save,out)
  }catch(e){showError(out,e);p.append(out)}
+}
+async function cms(host){
+ const p=panel('إدارة المحتوى المتقدمة','إضافة عناصر محتوى عامة إلى صفحات الموقع، وتعديلها وترتيبها ونشرها. لا تدخل بيانات مرضى.');host.append(p);
+ const out=el('div','',{'aria-live':'polite'}),list=el('div'),search=input('search','بحث في المحتوى'),form=el('form','',{class:'am-admin-form'});
+ const cats=['الصفحات','الأطباء','العيادات','المختبر','الأشعة','الأقسام التشخيصية','المكتبة الطبية','الأخبار','الجودة','العملاء','الباقات','الوسائط'];
+ const category=select(cats.map(x=>[x,x])),page=select([]),title=input('text','العنوان',{required:'',maxlength:'200'}),body=el('textarea','',{rows:'8',maxlength:'12000'}),image=input('text','اسم ملف الصورة الموجود بالموقع'),position=input('number','الترتيب',{value:'0'}),published=input('checkbox');let id=null,rows=[];
+ const save=el('button','حفظ',{type:'submit',class:'am-btn'});
+ function reset(){id=null;form.reset();position.value='0';save.textContent='حفظ عنصر جديد'}
+ function edit(r){id=r.id;category.value=r.category;page.value=r.page;title.value=r.title;body.value=r.body;image.value=r.image;position.value=r.position;published.checked=r.published;save.textContent='حفظ التعديلات';form.scrollIntoView({block:'start'})}
+ function render(){list.replaceChildren();for(const r of rows.filter(r=>(r.title+' '+r.category+' '+r.page).includes(search.value))){const a=el('article','',{class:'cms-entry'});a.append(el('h3',r.title),el('p',r.category+' · '+r.page+' · '+(r.published?'منشور':'مسودة')),button('تعديل',()=>edit(r)),button('حذف',async()=>{if(!confirm('حذف هذا العنصر؟'))return;try{await db.cms('DELETE','id=eq.'+r.id,undefined,true);await load();out.textContent='تم الحذف'}catch(e){showError(out,e)}}));list.append(a)}if(!list.children.length)list.append(el('p','لا توجد عناصر مطابقة.'))}
+ async function load(){rows=await db.cms('GET','select=*&order=position.asc,updated_at.desc',undefined,true);render()}
+ form.append(label('التصنيف',category),label('صفحة العرض',page),label('العنوان',title),label('المحتوى',body),label('صورة من ملفات الموقع',image),label('ترتيب العرض',position),label('نشر للزوار',published),save,button('إضافة جديد / إلغاء التعديل',reset),button('معاينة النص',()=>{const d=el('div');d.append(el('h3',title.value),el('p',body.value));out.replaceChildren(d)}));p.append(form,out,search,list);search.addEventListener('input',render);
+ form.addEventListener('submit',async e=>{e.preventDefault();if(published.checked&&!confirm('نشر المحتوى للجمهور؟'))return;save.disabled=true;try{const data={category:category.value,page:page.value,title:title.value.trim(),body:body.value.trim(),image:image.value.trim(),position:Number(position.value||0),published:published.checked,updated_at:new Date().toISOString()};await db.cms(id?'PATCH':'POST',id?'id=eq.'+id:'',data,true);reset();await load();out.textContent='تم الحفظ في قاعدة البيانات'}catch(e){showError(out,e)}finally{save.disabled=false}});
+ try{const pages=await secureRPC('am_web_admin_pages');page.replaceChildren(...pages.map(x=>el('option',x.label,{value:x.page_key})));await load()}catch(e){showError(out,e)}
 }
 login();
 });
