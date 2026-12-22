@@ -22,9 +22,9 @@ global.document=doc();global.DOMParser=class{parseFromString(){return doc()}};gl
 for(let f of ['assets-list','release-catalog','editions','studio'])require(path.resolve(f+'.js'));
 (async()=>{
  for(let role of ['manager','content','reception','hr','quality','reports']){
-  const allowed=[],calls=[],roles={[role]:[]},options={allowed,el,button,input,label,select,panel,role,roles,roleAr:{},session:{},db:{rpc:async n=>n==='am_directory'?[]:{}},secureRPC:async(name,args)=>{calls.push([name,args]);if(name==='am_web_admin_pages')return [{page_key:'index',label:'الرئيسية'}];if(name==='am_save')return 1;return []},showError:(_,e)=>{throw e}};
+  const allowed=[],calls=[],roles={[role]:[]},options={allowed,el,button,input,label,select,panel,role,roles,roleAr:{},session:{},db:{rpc:async n=>n==='am_directory'?[]:{}},secureRPC:async(name,args)=>{calls.push([name,args]);if(name==='am_web_admin_pages')return [{page_key:'index',label:'الرئيسية'}];if(name==='am_dispatch_status')return {channels:[{channel:'smtp',enabled:false}],logs:[]};if(name==='am_save')return 1;return []},showError:(_,e)=>{throw e}};
   let leave=studio(options),names=allowed.map(x=>x[0]);
-  assert(names.includes('alerts'));
+  assert.equal(names.includes('dispatch'),role==='manager');assert(names.includes('alerts'));
   assert.equal(names.includes('inbox'),['manager','hr','reception','quality'].includes(role));
   assert.equal(names.includes('integrations'),role==='manager');
   assert.equal(names.includes('media'),['manager','content'].includes(role));

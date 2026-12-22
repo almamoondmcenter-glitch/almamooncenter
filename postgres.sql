@@ -13,6 +13,7 @@ create function auth.jwt() returns jsonb language sql as $$ select jsonb_build_o
 \ir ../supabase/operations.sql
 \ir ../supabase/directory.sql
 \ir ../supabase/workflows.sql
+\ir ../supabase/dispatch.sql
 begin;
 insert into auth.users values('10000000-0000-4000-8000-000000000001','example@example.invalid',now(),null);
 insert into am_web.staff(user_id,role) select id,'manager' from auth.users;
@@ -58,8 +59,15 @@ set local role authenticated;
 do $$begin
  if jsonb_array_length(public.am_answers())<>1 or jsonb_array_length(public.am_alerts())<1 then raise exception 'missing response';end if;
  perform public.am_integrations('sms','pending');
+ perform public.am_dispatch_status('webhook','enable');
+ perform public.am_dispatch_status('webhook','test');
 end$$;
 reset role;
+do $$declare j jsonb:=am_web.take_job();begin
+ if j->>'channel' is distinct from 'webhook' then raise exception 'dispatch missing';end if;
+ perform am_web.finish_job((j->>'id')::uuid,1,'accepted');
+ if am_web.take_job() is not null then raise exception 'duplicate';end if;
+end$$;
 do $$declare d text;c text;begin
  select id,parent_id into strict d,c from am_web.catalog where kind='doctor' order by id limit 1;
  insert into am_web.requests(client_id,kind,full_name,phone,payload,doctor_id,clinic_id,requested_date,requested_time,status,duration_min)

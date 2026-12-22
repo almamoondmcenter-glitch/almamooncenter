@@ -15,6 +15,8 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -B tests/recovery.py && python3 -B tests/dispatch_test.py
       - run: python3 tests/verify.py public && node tests/api.cjs && node tests/booking.cjs && node tests/modules.cjs
+      - run: bash tests/restore-ci.sh
       - run: psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/postgres.sql
       - run: pip install playwright && python -m playwright install --with-deps chromium && python tests/browser.py

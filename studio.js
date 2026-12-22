@@ -271,7 +271,7 @@ window.studio=({el,button,input,label,select,panel,role,secureRPC:rpc,showError,
   }
  });
  module('alerts','مركز الإشعارات',async(p,out)=>{
-  const list=div('block'),names={...kindAr,form:'رد جديد على نموذج',approval:'طلب اعتماد محتوى',permissions:'تغيّر في صلاحيات الموظفين'};
+  const list=div('block'),names={...kindAr,delivery_error:'تعذّر إرسال تنبيه',form:'رد جديد على نموذج',approval:'طلب اعتماد محتوى',permissions:'تغيّر في صلاحيات الموظفين'};
   let archive=false,offset=0,seq=0;
   async function load(action='list',id=null){
    const request=++seq;
@@ -314,7 +314,7 @@ window.studio=({el,button,input,label,select,panel,role,secureRPC:rpc,showError,
   p.append(button('تحديث الردود',()=>load()),list);await load()
  });
  if(role==='manager')module('integrations','اعتمادات التكاملات',async(p,out)=>{
-  const list=div('block');p.append(el('p','سجل قرارات الإدارة فقط. لا يفعّل الربط ولا يوقف خدمات قائمة. لا تدخل أي أسرار هنا.'),list);
+  const list=div('block');p.append(el('p','سجل قرارات الإدارة فقط. يتطلب البريد أيضًا تفعيل قناة التنبيهات. لا تدخل أي أسرار هنا.'),list);
   let busy=false;
   async function refresh(provider=null,decision=null){
    if(busy)return;busy=true;
@@ -329,6 +329,26 @@ window.studio=({el,button,input,label,select,panel,role,secureRPC:rpc,showError,
    }catch(e){showError(out,e)}finally{busy=false}
   }
   await refresh()
+ });
+ if(role==='manager')module('dispatch','إرسال التنبيهات',async(p,out)=>{
+  const box=div('block'),names={smtp:'البريد الإداري',webhook:'الربط الداخلي'},states={queued:'قيد الانتظار',sending:'قيد المعالجة',accepted:'قبله المزوّد',failed:'فشل',unknown:'يتطلب التحقق',cancelled:'ملغى'};
+  p.append(el('p','تنبيهات عامة دون بيانات مراجعين. يتطلب التشغيل إعداد الخادم واعتماد الجهة المستلمة. اعتمد SMTP من سجل التكاملات أولًا.'),box);
+  let busy=false;
+  async function sync(channel=null,mode='list'){
+   if(busy||channel&&!confirm('تأكيد الإجراء على قناة '+names[channel]+' المعتمدة؟'))return;
+   busy=true;out.textContent='جارٍ التحديث…';
+   try{
+    const data=await rpc('am_dispatch_status',{p_channel:channel,p_mode:mode});box.replaceChildren();
+    for(const c of data.channels){
+     const row=div();row.append(el('strong',names[c.channel]),button(c.enabled?'إيقاف':'تفعيل',()=>sync(c.channel,c.enabled?'disable':'enable')));
+     if(c.enabled)row.append(button('إرسال اختبار عام',()=>sync(c.channel,'test')));box.append(row)
+    }
+    box.append(el('h3','آخر المحاولات'),button('تحديث السجل',()=>sync()));
+    for(const x of data.logs)box.append(el('p',[date(x.made),names[x.channel],states[x.state],x.attempts].join(' • ')));
+    out.textContent=data.logs.length?'':'لا توجد محاولات'
+   }catch(e){showError(out,e)}finally{busy=false}
+  }
+  await sync()
  });
  return leave
 };
