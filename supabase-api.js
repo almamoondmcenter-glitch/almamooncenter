@@ -90,7 +90,15 @@ function submitMessage(f,wa){
  return submit(f,k,fields(f,names),wa)
 }
 const cms=(method='GET',query='',data,staff=false)=>call('/rest/v1/am_cms_entries?'+query,method,data,staff);
-window.AM_DB=Object.freeze({ready,rpc,auth,message,statusAr,submitBooking,submitMessage,cms});
+async function media(blob=null,offset=0){
+ if(!ready||!token)throw error('AM_LOGIN_REQUIRED');
+ const headers={apikey:cfg.publishableKey,Authorization:'Bearer '+token};
+ if(blob)headers['Content-Type']='image/jpeg';
+ const r=await fetch(cfg.url+'/functions/v1/am-media?offset='+offset,{headers,method:blob?'POST':'GET',body:blob,credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(35000)});
+ if(!r.ok)throw error('AM_MEDIA');
+ return r.json()
+}
+window.AM_DB=Object.freeze({media,ready,rpc,auth,message,statusAr,submitBooking,submitMessage,cms});
 document.addEventListener('DOMContentLoaded',()=>{
  for(const f of document.querySelectorAll('form[data-am-book]')){
   const group=f.elements.group;

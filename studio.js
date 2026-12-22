@@ -60,6 +60,55 @@ window.studio=({el,button,input,label,select,panel,role,secureRPC:rpc,showError,
    let details=el('details');details.append(el('summary','نصوص الصفحة الأصلية ('+edits.length+')'));
    for(let x of edits){let k=x.dataset.editKey,v=field(x.tagName,doc.edits,k,true);v.lastChild.value=doc.edits[k]??x.textContent;details.append(v)}
    editor.append(details);
+   const translations=el('details'),count=edits.filter(x=>doc.en?.[x.dataset.editKey]?.trim?.()).length;
+   translations.append(el('summary','الترجمة الإنجليزية • '+count+' / '+edits.length));
+   doc.en??={};
+   for(const x of edits){
+    const k=x.dataset.editKey,f=field(doc.edits[k]??x.textContent,doc.en,k,true);
+    f.lastChild.dir='ltr';f.lastChild.lang='en';translations.append(f)
+   }
+   editor.append(translations,field('سؤال تقييم الصفحة من ١ إلى ٥ • اتركه فارغًا للإخفاء، أو اكتب ٤ أحرف على الأقل',doc,'poll',false,180));
+   const file=input('file','',{accept:'.json'});
+   file.onchange=async()=>{
+    const pageKey=key,selected=file.files[0];if(!selected)return;
+    try{
+     if(selected.size>160000)throw Error();
+     const data=JSON.parse(await selected.text()),v=data.content;
+     if(key!==pageKey||data.page!==key||data.format!==1||!Array.isArray(v.blocks)||v.blocks.length>60||!v.edits||typeof v.edits!=='object'||Array.isArray(v.edits)||v.blocks.some(b=>!b||!['card','link','faq','banner'].includes(b.type))||(v.layout&&!Array.isArray(v.layout)))throw Error();
+     if(confirm('استعادة محتوى هذه الصفحة في المحرر؟ راجع التعديلات قبل الحفظ.')){
+      const old=doc;
+      try{change(()=>doc=v,true)}catch{doc=old;render();throw Error()}
+     }
+    }catch{out.textContent='تعذّرت الاستعادة. اختر نسخة صالحة للصفحة نفسها.'}finally{file.value=''}
+   };
+   const build=el('details');build.open=!!doc.form;build.append(el('summary','منشئ النماذج الإدارية'));
+   if(!doc.form)build.append(button('إنشاء نموذج',()=>change(()=>doc.form={title:'تواصل معنا',team:'reception',active:false,items:[]},true)));
+   else{
+    const f=doc.form,team=select([['reception','الاستقبال'],['hr','التوظيف'],['quality','الجودة']]);
+    team.value=f.team;team.onchange=()=>change(()=>f.team=team.value);
+    build.append(el('p','لا تطلب بيانات صحية. تُتاح الردود ٣٠ يومًا للمسؤول والفريق المختار.'),field('اسم النموذج',f,'title',false,100),label('الفريق المستلم',team),
+     button(f.active?'إيقاف النموذج':'تفعيل النموذج عند النشر',()=>change(()=>f.active=!f.active,true)));
+    build.append(button(f.steps?'العرض الحالي • سؤال في كل خطوة':'العرض الحالي • صفحة واحدة',()=>change(()=>f.steps=!f.steps,true)));
+    f.items.forEach((q,i)=>{
+     const row=div('block'),type=select(Object.entries({text:'نص',textarea:'فقرة',email:'بريد',tel:'هاتف',number:'رقم',date:'تاريخ',time:'وقت',select:'قائمة',radio:'اختيار واحد',checkbox:'مربع تأشير'}));
+     type.value=q.type;type.onchange=()=>change(()=>q.type=type.value,true);
+     row.append(field('السؤال '+(i+1),q,'label',false,100),label('نوع الإجابة',type),button(q.required?'إلزامي':'اختياري',()=>change(()=>q.required=!q.required,true)));
+     if(['select','radio'].includes(q.type))row.append(field('الخيارات مفصولة بالرمز |',q,'options',false,500));
+     if(i)row.append(field('يظهر إذا طابقت الإجابة السابقة هذا النص، اتركه فارغًا للعرض دائمًا',q,'when',false,160));
+     function rearrange(to){change(()=>{const [item]=f.items.splice(i,1);if(to>=0)f.items.splice(to,0,item);for(const x of f.items)x.when=''},true)}
+     if(i)row.append(button('↑',()=>rearrange(i-1)));
+     if(i+1<f.items.length)row.append(button('↓',()=>rearrange(i+1)));
+     row.append(button('حذف الحقل',()=>rearrange(-1)));build.append(row)
+    });
+    build.append(el('small','عند تغيير الترتيب أو الحذف تُصفّر شروط العرض. راجعها قبل النشر.'));
+    if(f.items.length<15)build.append(button('إضافة حقل',()=>change(()=>f.items.push({type:'text',label:'سؤال',required:true}),true)));
+    build.append(button('إزالة النموذج',()=>{if(confirm('إزالة النموذج من المحرر؟'))change(()=>delete doc.form,true)}))
+   }
+   editor.append(build);
+   const backup=el('details');backup.append(el('summary','نسخة محتوى الصفحة'),button('تصدير JSON',()=>{
+    const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:1,page:key,content:doc})],{type:'application/json'}));
+    a.download=key+'-v'+base+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+   }),label('استعادة في المحرر',file));editor.append(backup);
    if(key==='index'){
     let nodes=[...parse().querySelectorAll('[data-layout-key]')],titles=new Map(nodes.map(x=>[x.dataset.layoutKey,x.querySelector('h2,h3')?.textContent||x.textContent.trim().slice(0,28)]));
     if(!Array.isArray(doc.layout))doc.layout=nodes.map(x=>({key:x.dataset.layoutKey}));
@@ -77,8 +126,10 @@ window.studio=({el,button,input,label,select,panel,role,secureRPC:rpc,showError,
     let row=div('block'),toolbar=div();row.draggable=true;row.ondragstart=()=>drag=i;row.ondragover=e=>e.preventDefault();row.ondrop=e=>{e.preventDefault();if(Number.isInteger(drag))move(drag,i);drag=null};
     function move(from,to){if(to>=0&&to<doc.blocks.length)change(()=>doc.blocks.splice(to,0,doc.blocks.splice(from,1)[0]),true)}
     toolbar.append(button('↑',()=>move(i,i-1)),button('↓',()=>move(i,i+1)),button('تكرار',()=>change(()=>doc.blocks.splice(i+1,0,structuredClone(b)),true)),button(b.hidden?'إظهار':'إخفاء',()=>change(()=>b.hidden=!b.hidden,true)),button('إزالة',()=>change(()=>doc.blocks.splice(i,1),true)));
-    let img=select([['','بلا صورة'],...window.assets.map(x=>[x,x])]),link=select([['','بلا رابط'],...opts.map(([k,t])=>[k+'.html',t])]);
+    let img=select([['','بلا صورة'],...(/^[a-f0-9]{64}\.jpg$/.test(b.image)?[[b.image,'صورة من المكتبة']]:[]),...window.assets.map(x=>[x,x])]),link=select([['','بلا رابط'],...opts.map(([k,t])=>[k+'.html',t])]);
     for(let [a,k] of [[img,'image'],[link,'link']]){a.value=b[k]||'';a.onchange=()=>change(()=>b[k]=a.value)}
+    const gallery=div();
+    row.append(button('اختيار صورة من المكتبة',()=>library(gallery,name=>change(()=>b.image=name,true))),gallery);
     row.append(toolbar,field('العنوان',b,'heading',false,200),field('النص',b,'text',true),label('الصورة',img),field('وصف الصورة',b,'alt'),label('رابط داخلي',link),field('نص الزر',b,'caption'));editor.append(row)
    });
    let tools=div();for(let [type,t] of Object.entries({card:'بطاقة',faq:'سؤال شائع',banner:'بانر',link:'رابط'}))tools.append(button('+ '+t,()=>change(()=>doc.blocks.push({type}),true)));editor.append(tools);paint()
@@ -99,6 +150,10 @@ window.studio=({el,button,input,label,select,panel,role,secureRPC:rpc,showError,
   async function save(state){
    if(!key||saving)return;if(state==='publish'&&start.value&&end.value&&end.value<=start.value){out.textContent='وقت الانتهاء يجب أن يلي البدء';return}
    if(['publish','withdraw'].includes(state)&&!confirm('تأكيد اعتماد هذا الإجراء للزوار؟'))return;
+   const f=doc.form;
+   if(['publish','review'].includes(state)&&f?.active&&(!f.title?.trim()||f.title.trim().length<2||!f.items.length||f.items.some(q=>!q.label?.trim()||(['radio','select'].includes(q.type)&&!q.options?.split('|').filter(Boolean).length)))){
+    out.textContent='راجع عنوان النموذج والأسئلة والخيارات قبل الاعتماد';return
+   }
    let snap=JSON.stringify(doc),k=key; saving=true;page.disabled=true;out.textContent='جارٍ الحفظ…';
    try{let rev=await rpc('am_save',{p_page:k,p_base:base,p_state:state,p_doc:doc,p_start:start.value?start.value+':00+03:00':null,p_end:end.value?end.value+':00+03:00':null});
     if(!p.isConnected)return;base=rev;dirty=snap!==JSON.stringify(doc);out.textContent='تم حفظ الإصدار '+rev;offset=0;versions(await rpc('am_versions',{p_page:k}))
@@ -160,6 +215,120 @@ window.studio=({el,button,input,label,select,panel,role,secureRPC:rpc,showError,
   });
   p.append(el('p','سجلات إضافية مرتبطة بالعيادات والأقسام الموجودة. لا يمكن نقل سجل له معرّف إلى قسم آخر. الدوام وصفي ويحتاج الموعد إلى تأكيد الاستقبال.'),label('النوع',kind),label('العيادة أو القسم',parent),label('الاسم',name),label('التفاصيل المعتمدة',summary),label('الدوام أو تعليمات التنسيق',schedule),label('نشر واستقبال الطلبات عند تشغيل الخدمة',enabled),save,button('سجل جديد',()=>edit(null)),list);
   options();await load()
+ });
+ async function library(host,pick,offset=0){
+  host.replaceChildren(el('span','جارٍ فتح المكتبة…'));
+  try{
+   const names=await db.media(null,offset);host.replaceChildren();
+   if(!names.length)host.append(el('p','لا توجد صور في هذه الصفحة.'));
+   for(const name of names){
+    if(!/^[a-f0-9]{64}\.jpg$/.test(name))continue;
+    const card=el('figure'),img=el('img','',{src:window.amImagePath(name),width:132,height:100,loading:'lazy',alt:'صورة عامة '+name.slice(0,8)});
+    img.style.objectFit='contain';card.append(img,el('figcaption',name.slice(0,8)));
+    if(pick)card.append(button('استخدام',()=>pick(name)));host.append(card)
+   }
+   if(offset)host.append(button('السابق',()=>library(host,pick,offset-24)));
+   if(names.length===24)host.append(button('التالي',()=>library(host,pick,offset+24)))
+  }catch{host.replaceChildren(el('p','تعذّر فتح المكتبة. تحقّق من نشر am-media وصلاحيات الحساب.'))}
+ }
+ if(['manager','content'].includes(role))module('media','مكتبة الصور',async(p,out)=>{
+  const files=input('file','',{multiple:'',accept:'image/jpeg,image/png,image/webp'}),ok=input('checkbox'),gallery=div(),preview=div();
+  files.onchange=()=>{
+   ok.checked=false;preview.replaceChildren();
+   for(let f of [...files.files].slice(0,10)){
+    if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>8000000)continue;
+    const url=URL.createObjectURL(f),x=el('img','',{width:110,alt:f.name});x.onload=x.onerror=()=>URL.revokeObjectURL(url);x.src=url;preview.append(x)
+   }
+  };
+  const upload=action('رفع الصور العامة',async()=>{
+   const list=[...files.files];
+   if(!ok.checked||!list.length||list.length>10){out.textContent='اختر من صورة إلى عشر صور وأكّد المراجعة.';return}
+   upload.disabled=files.disabled=true;let saved=0,existing=0;const failed=[];
+   for(const f of list){
+    out.textContent='جارٍ معالجة '+f.name;
+    try{
+     if(f.size>8000000||!/^image\/(jpeg|png|webp)$/.test(f.type))throw Error();
+     const image=await createImageBitmap(f),canvas=el('canvas'),scale=Math.min(1,1600/Math.max(image.width,image.height));
+     canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+     const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);image.close();
+     const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.92));if(!blob||blob.size>3145728)throw Error();
+     const result=await db.media(blob);if(result.existing)existing++;else saved++
+    }catch{failed.push(f.name)}
+   }
+   out.textContent='رُفعت '+saved+' • موجودة مسبقًا '+existing+' • تعذّر رفع '+failed.length+' '+failed.join('، ');
+   upload.disabled=files.disabled=ok.checked=false;files.value='';preview.replaceChildren();await library(gallery)
+  });
+  p.append(el('p','صور طبية عامة فقط • JPEG وPNG وWebP حتى ٨ ميغابايت لكل صورة. تتحوّل إلى JPEG بخلفية بيضاء.'),
+   files,preview,label('راجعت الصور وأملك إذن نشرها للعامة فورًا. لا تحتوي على أشخاص أو أشجار أو أي بيانات مرضى.',ok),upload,button('عرض المكتبة',()=>library(gallery)),gallery)
+ });
+ if(['manager','quality'].includes(role))module('polls','نتائج تقييم الصفحات',async(p,out)=>{
+  const rows=await rpc('am_poll_results',{});
+  out.textContent=rows.length?'التقييمات المجمعة حسب الصفحة والسؤال':'لا توجد تقييمات بعد';
+  for(const r of rows){
+   const item=div('block');item.append(el('h3',r.question),el('p',r.page+' • '+r.total+' مشاركة • المتوسط '+r.mean+' من ٥'));
+   for(let i=5;i;i--){const n=r.counts[i]||0;item.append(label(i+' / 5 • '+n,el('progress','',{max:r.total,value:n})))}
+   p.append(item)
+  }
+ });
+ module('alerts','مركز الإشعارات',async(p,out)=>{
+  const list=div('block'),names={...kindAr,form:'رد جديد على نموذج',approval:'طلب اعتماد محتوى',permissions:'تغيّر في صلاحيات الموظفين'};
+  let archive=false,offset=0,seq=0;
+  async function load(action='list',id=null){
+   const request=++seq;
+   try{
+    const rows=await rpc('am_alerts',{p_action:action,p_id:id,p_archive:archive,p_offset:offset});
+    if(seq!==request)return;
+    out.textContent=(archive?'الأرشيف':'الوارد')+' • غير المقروء في الصفحة '+rows.filter(x=>!x.seen).length;
+    list.replaceChildren();
+    for(const a of rows){
+     const row=div();row.append(el('strong',(a.seen?'':'● ')+(names[a.category]||a.category)),el('small',date(a.made)));
+     if(!archive)row.append(button(a.seen?'تعليم كغير مقروء':'تمت القراءة',()=>load(a.seen?'unread':'read',a.id)));
+     row.append(button(archive?'استعادة':'أرشفة',()=>load(archive?'restore':'archive',a.id)));list.append(row)
+    }
+    if(offset)list.append(button('السابق',()=>{offset-=30;load()}));
+    if(rows.length===30)list.append(button('التالي',()=>{offset+=30;load()}))
+   }catch(e){showError(out,e)}
+  }
+  p.append(button('تحديث',()=>load()),button('قراءة الكل',()=>load('all')),button('الوارد / الأرشيف',()=>{archive=!archive;offset=0;load()}),list);
+  await load();const timer=setInterval(()=>{if(!p.isConnected)clearInterval(timer);else if(!document.hidden&&!p.contains(document.activeElement))load()},60000)
+ });
+ if(['manager','hr','quality','reception'].includes(role))module('inbox','ردود النماذج',async(p,out)=>{
+  const list=div('block'),states=[['new','جديد'],['review','قيد المتابعة'],['closed','مغلق']];
+  let offset=0,seq=0;
+  async function load(id=null,state=null){
+   const request=++seq;
+   try{
+    const rows=await rpc('am_answers',{p_id:id,p_state:state,p_offset:offset});
+    if(request!==seq)return;
+    list.replaceChildren();out.textContent=rows.length?'الردود من '+(offset+1)+' إلى '+(offset+rows.length):'لا توجد ردود';
+    for(const r of rows){
+     const card=el('details'),s=select(states);s.value=r.state;
+     card.append(el('summary',r.title+' • '+date(r.made)+' • '+states.find(x=>x[0]===r.state)[1]),el('small',r.page+' • انتهاء الإتاحة '+date(r.expires)));
+     for(const item of r.fields)card.append(el('strong',item.label),el('p',item.value));
+     card.append(label('حالة المتابعة',s),button('حفظ الحالة',()=>load(r.id,s.value)));list.append(card)
+    }
+    if(offset)list.append(button('السابق',()=>{offset-=25;load()}));
+    if(rows.length===25)list.append(button('التالي',()=>{offset+=25;load()}))
+   }catch(e){showError(out,e)}
+  }
+  p.append(button('تحديث الردود',()=>load()),list);await load()
+ });
+ if(role==='manager')module('integrations','اعتمادات التكاملات',async(p,out)=>{
+  const list=div('block');p.append(el('p','سجل قرارات الإدارة فقط. لا يفعّل الربط ولا يوقف خدمات قائمة. لا تدخل أي أسرار هنا.'),list);
+  let busy=false;
+  async function refresh(provider=null,decision=null){
+   if(busy)return;busy=true;
+   try{
+    const data=await rpc('am_integrations',{p_provider:provider,p_decision:decision});list.replaceChildren();
+    for(const [key,name] of Object.entries({supabase:'Supabase',github:'GitHub',whatsapp:'WhatsApp Business',sms:'SMS',email:'Email API',smtp:'SMTP',maps:'Google Maps',analytics:'Google Analytics',search:'Search Console',gtm:'Tag Manager',meta:'Meta Pixel',snapchat:'Snapchat Pixel'})){
+     const row=div(),item=data.find(x=>x.provider===key),state=select([['pending','قيد المراجعة'],['approved','معتمد'],['blocked','مرفوض']]);
+     state.value=item?.decision||'pending';
+     row.append(label(name,state),el('small',item?date(item.changed):'لم يصدر قرار'),button('تسجيل القرار',()=>{if(confirm('حفظ قرار الإدارة بشأن '+name+'؟'))refresh(key,state.value)}));list.append(row)
+    }
+    out.textContent=provider?'تم حفظ القرار في سجل التدقيق':''
+   }catch(e){showError(out,e)}finally{busy=false}
+  }
+  await refresh()
  });
  return leave
 };
