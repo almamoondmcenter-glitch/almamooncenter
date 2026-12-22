@@ -1,0 +1,20 @@
+name: Review
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/verify.py public && node tests/api.cjs && node tests/booking.cjs && node tests/modules.cjs
+      - run: psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f tests/postgres.sql
+      - run: pip install playwright && python -m playwright install --with-deps chromium && python tests/browser.py
