@@ -8,6 +8,8 @@ async function call(path,method='POST',data,auth=false){
  if(auth&&!token)throw error('AM_LOGIN_REQUIRED');
  const h={'apikey':cfg.publishableKey,'Accept':'application/json'};
  if(data!==undefined)h['Content-Type']='application/json';
+ const mutation=path.startsWith('/rest/v1/am_cms_entries?')&&method!=='GET';
+ if(mutation)h.Prefer='return=representation';
  if(auth)h.Authorization='Bearer '+token;
  const ac=new AbortController(),timeout=setTimeout(()=>ac.abort(),16000);
  try{
@@ -17,7 +19,7 @@ async function call(path,method='POST',data,auth=false){
    const msg=typeof body?.message==='string'?body.message:'';
    const safe=/^AM_[A-Z_]+$/.test(msg)?msg:res.status===401?'AM_LOGIN_REQUIRED':res.status===403?'AM_NOT_ALLOWED':res.status===429?'AM_RATE_LIMIT':res.status===404?'AM_SCHEMA_REQUIRED':'AM_SERVER_ERROR';
    throw error(safe);
-  }return body;
+  }if(mutation&&body?.length!==1)throw error('AM_CONFLICT');return body;
  }catch(e){if(e.code)throw e;throw error('AM_NETWORK_ERROR')}
  finally{clearTimeout(timeout)}
 }
@@ -27,7 +29,7 @@ function updateToken(data){if(!data||typeof data.access_token!=='string')throw e
 const auth={
  async signIn(email,password){token='';return updateToken(await authCall('/token?grant_type=password','POST',{email,password},false))},
  async user(){return authCall('/user','GET',undefined,true)},
- async enroll(){return authCall('/factors','POST',{factor_type:'totp',friendly_name:'Al-Mamoun Admin'},true)},
+ async enroll(){return authCall('/factors','POST',{factor_type:'totp',friendly_name:'Al-Mamoun '+crypto.randomUUID().slice(0,10)},true)},
  async verify(factorId,code){
   if(!/^[0-9]{6}$/.test(code)||!/^[0-9a-f-]{36}$/i.test(factorId))throw error('AM_INVALID_CODE');
   const c=await authCall('/factors/'+encodeURIComponent(factorId)+'/challenge','POST',{},true);
@@ -39,7 +41,7 @@ const auth={
  clear(){token=''}
 };
 const statusAr={pending:'بانتظار المراجعة',reviewing:'قيد المراجعة',confirmed:'تم اعتماد الطلب – تواصل مع المركز لتأكيد التفاصيل',ready:'التقرير جاهز للاستلام بعد التحقق من الهوية',completed:'مكتمل',cancelled:'ملغى',not_found:'لم يُعثر على طلب بهذا الرمز'};
-const errAr={AM_CONFIG_REQUIRED:'إعداد الربط غير مكتمل.',AM_SCHEMA_REQUIRED:'قاعدة البيانات غير مهيأة بعد.',AM_INTAKE_CLOSED:'استقبال الطلبات الإلكترونية غير مفعّل حالياً. تواصل مع المركز.',AM_RATE_LIMIT:'تم بلوغ حد الطلبات مؤقتاً. حاول لاحقاً أو اتصل بالمركز.',AM_INVALID_CONTACT:'تحقق من الاسم ورقم الهاتف.',AM_INVALID_DATE:'اختر تاريخاً ووقتاً مستقبليين خلال السنة القادمة.',AM_INVALID_AREA:'يرجى إدخال اسم الحي.',AM_INVALID_SERVICE:'راجع القسم والفحص المختارين.',AM_INVALID_DOCTOR:'راجع الطبيب المختار.',AM_DOCTOR_CLOSED:'الحجز الإلكتروني لهذا الطبيب مغلق حالياً.',AM_INVALID_SUBJECT:'اختر موضوع الطلب.',AM_INVALID_AGE:'تحقق من العمر.',AM_INVALID_NOTE:'تحقق من طول الرسالة الإدارية.',AM_CONSENT_REQUIRED:'يرجى الموافقة على استخدام بياناتك للطلب.',AM_INVALID_CODE:'أدخل رمز التحقق المكون من ستة أرقام.',AM_NETWORK_ERROR:'تعذر الوصول إلى قاعدة البيانات. لم يتم تأكيد حفظ الطلب؛ يمكنك إعادة المحاولة بالبيانات نفسها.',AM_SERVER_ERROR:'تعذر تنفيذ العملية. حاول لاحقاً أو اتصل بالمركز.',AM_LOGIN_REQUIRED:'يلزم تسجيل الدخول مجدداً.',AM_NOT_ALLOWED:'لا تملك الصلاحية لتنفيذ هذه العملية.',AM_STAFF_REQUIRED:'الحساب غير مخول لإدارة الموقع.',AM_MFA_REQUIRED:'أكمل التحقق بخطوتين أولاً.',AM_SLOT_CONFLICT:'يوجد حجز مؤكد للطبيب في الوقت نفسه.',AM_TERMINAL_STATUS:'الطلب المكتمل أو الملغى لا يمكن تغييره من اللوحة.'};
+const errAr={AM_CONFLICT:'حُفظ إصدار أحدث. انسخ تعديلاتك قبل إعادة تحميل الصفحة.',AM_INVALID_REQUEST:'راجع البيانات المدخلة.',AM_CONFIG_REQUIRED:'إعداد الربط غير مكتمل.',AM_SCHEMA_REQUIRED:'قاعدة البيانات غير مهيأة بعد.',AM_INTAKE_CLOSED:'استقبال الطلبات الإلكترونية غير مفعّل حالياً. تواصل مع المركز.',AM_RATE_LIMIT:'تم بلوغ حد الطلبات مؤقتاً. حاول لاحقاً أو اتصل بالمركز.',AM_INVALID_CONTACT:'تحقق من الاسم ورقم الهاتف.',AM_INVALID_DATE:'اختر تاريخاً ووقتاً مستقبليين خلال السنة القادمة.',AM_INVALID_AREA:'يرجى إدخال اسم الحي.',AM_INVALID_SERVICE:'راجع القسم والفحص المختارين.',AM_INVALID_DOCTOR:'راجع الطبيب المختار.',AM_DOCTOR_CLOSED:'الحجز الإلكتروني لهذا الطبيب مغلق حالياً.',AM_INVALID_SUBJECT:'اختر موضوع الطلب.',AM_INVALID_AGE:'تحقق من العمر.',AM_INVALID_NOTE:'تحقق من طول الرسالة الإدارية.',AM_CONSENT_REQUIRED:'يرجى الموافقة على استخدام بياناتك للطلب.',AM_INVALID_CODE:'أدخل رمز التحقق المكون من ستة أرقام.',AM_NETWORK_ERROR:'تعذر الوصول إلى قاعدة البيانات. لم يتم تأكيد حفظ الطلب؛ يمكنك إعادة المحاولة بالبيانات نفسها.',AM_SERVER_ERROR:'تعذر تنفيذ العملية. حاول لاحقاً أو اتصل بالمركز.',AM_LOGIN_REQUIRED:'يلزم تسجيل الدخول مجدداً.',AM_NOT_ALLOWED:'لا تملك الصلاحية لتنفيذ هذه العملية.',AM_STAFF_REQUIRED:'الحساب غير مخول لإدارة الموقع.',AM_MFA_REQUIRED:'أكمل التحقق بخطوتين أولاً.',AM_SLOT_CONFLICT:'يوجد حجز مؤكد للطبيب في الوقت نفسه.',AM_TERMINAL_STATUS:'الطلب المكتمل أو الملغى لا يمكن تغييره من اللوحة.'};
 const message=e=>errAr[e?.code]||'تعذر تنفيذ العملية. راجع البيانات وحاول مجدداً.';
 function el(tag,attrs={},text=''){const x=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')x.className=v;else x.setAttribute(k,v)}if(text)x.textContent=text;return x}
 function digits(v){return String(v||'').replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[^0-9]/g,'')}
@@ -135,7 +137,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    const news=await rpc('am_web_content',{p_page:page});if(news?.title&&news?.body){
     const main=document.querySelector('main');if(main){const section=el('section',{class:'wrap am-section am-db-content'},'');section.append(el('h2',{},news.title),el('p',{},news.body));main.insertBefore(section,main.children[1]||null)}
    }
-  }catch(e){/* Keep static site usable when DB is not configured/offline. */}
+  }catch(e){console.warn('تعذّر تحميل تحديثات الموقع')}
  })();
 });
 })();

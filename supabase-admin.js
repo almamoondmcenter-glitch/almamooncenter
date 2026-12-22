@@ -18,7 +18,7 @@ const showError=(out,e)=>out.replaceChildren(el('p',db.message(e),{class:'am-db-
 const secureRPC=(fn,args={})=>db.rpc(fn,args,true);
 const setIdle=()=>{clearTimeout(idle);if(role)idle=setTimeout(()=>logout('انتهت الجلسة بسبب عدم النشاط.'),10*60*1000)};
 ['pointerdown','keydown'].forEach(e=>root.addEventListener(e,setIdle));
-async function logout(reason='تم تسجيل الخروج.'){role='';session=null;clearTimeout(idle);root.replaceChildren(el('p','جارٍ تسجيل الخروج…'));await db.auth.signOut();login(reason)}
+async function logout(reason='تم تسجيل الخروج.'){window.onbeforeunload=null;role='';session=null;clearTimeout(idle);root.replaceChildren(el('p','جارٍ تسجيل الخروج…'));await db.auth.signOut();login(reason)}
 function login(note=''){
  root.replaceChildren();const p=panel('دخول موظفي المركز','الوصول إلى الطلبات يتطلب حساب موظف مخوّل والتحقق بخطوتين. لا توجد إمكانية تسجيل حساب عام من هذه الصفحة.');
  const form=el('form','',{class:'am-admin-form'}),email=input('email','البريد الإلكتروني',{required:'',autocomplete:'username'}),pass=input('password','كلمة المرور',{required:'',autocomplete:'current-password'}),go=el('button','تسجيل الدخول',{type:'submit',class:'am-btn'}),out=el('div',note,{'aria-live':'polite',class:'am-db-output'});
@@ -54,16 +54,22 @@ function dashboard(){
  root.replaceChildren();
  const header=el('div','',{class:'am-admin-top'});
  const identity=el('div');identity.append(heading('لوحة إدارة مركز المأمون'),el('p','الدور: '+roleAr[role]+' · تحقق بخطوتين · لا توجد بيانات طبية منشورة'));
- header.append(identity,button('تسجيل الخروج',()=>logout()));
+ header.append(identity,button('تسجيل الخروج',()=>{if(leave())logout()}));
  const tabs=el('nav','',{class:'am-admin-tabs','aria-label':'أقسام الإدارة'}),body=el('div','',{class:'am-admin-body'});
  const shell=el('div','',{class:'cms-shell'});shell.append(tabs,body);root.append(header,shell);
  const allowed=[];
+ const leave=window.studio({el,button,input,label,select,panel,role,secureRPC,showError,db,kindAr,roles,roleAr,allowed,session});
+ const find=input('search','ابحث في الأقسام',{'aria-label':'بحث في أقسام الإدارة'});
+ find.oninput=()=>tabs.querySelectorAll('button').forEach(x=>x.hidden=!x.textContent.includes(find.value));
+ tabs.append(find);
+ header.prepend(button('☰ القائمة',()=>{tabs.hidden=!tabs.hidden;shell.classList.toggle('fold',tabs.hidden)}));
+ 
  if(roles[role].length)allowed.push(['requests','طلبات الخدمات',requests]);
  if(role==='manager'||role==='reception')allowed.push(['doctors','حالة حجز الأطباء',doctors]);
  if(role==='manager'||role==='content')allowed.push(['content','تحديثات الصفحات',content],['cms','إدارة المحتوى المتقدمة',cms]);
  if(role==='manager')allowed.push(['settings','إعدادات الموقع',settings]);
  function open(name){
-  const item=allowed.find(x=>x[0]===name)||allowed[0];
+  if(!leave())return;const item=allowed.find(x=>x[0]===name)||allowed[0];
   activeTab=item[0];tabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tab===activeTab)));
   body.replaceChildren();item[2](body)
  }
@@ -138,7 +144,7 @@ async function content(host){
    title.value='';body.value='';pub.checked=false;out.textContent='';if(!page.value)return;
    try{const x=await secureRPC('am_web_admin_content_get',{p_page:page.value});title.value=x.title||'';body.value=x.body||'';pub.checked=x.published===true}catch(e){showError(out,e)}
   }page.addEventListener('change',get);await get();
-  form.addEventListener('submit',async e=>{e.preventDefault();if(pub.checked&&!confirm('هل راجعت النص وتوافق على ظهوره للجمهور؟'))return;save.disabled=true;out.textContent='جارٍ الحفظ…';try{await secureRPC('am_web_admin_content',{p_page:page.value,p_title:title.value.trim(),p_body:body.value.trim(),p_published:pub.checked});out.textContent=pub.checked?'تم النشر.':'تم حفظ المسودة.'}catch(e){showError(out,e)}finally{save.disabled=false}})
+  form.addEventListener('submit',async e=>{e.preventDefault();if(role!=='manager'&&pub.checked){out.textContent='النشر يتطلب اعتماد المدير';return}if(pub.checked&&!confirm('هل راجعت النص وتوافق على ظهوره للجمهور؟'))return;save.disabled=true;out.textContent='جارٍ الحفظ…';try{await secureRPC('am_web_admin_content',{p_page:page.value,p_title:title.value.trim(),p_body:body.value.trim(),p_published:pub.checked});out.textContent=pub.checked?'تم النشر.':'تم حفظ المسودة.'}catch(e){showError(out,e)}finally{save.disabled=false}})
  }catch(e){showError(out,e)}
 }
 async function settings(host){
@@ -159,10 +165,31 @@ async function cms(host){
  const save=el('button','حفظ',{type:'submit',class:'am-btn'});
  function reset(){id=null;form.reset();position.value='0';save.textContent='حفظ عنصر جديد'}
  function edit(r){id=r.id;category.value=r.category;page.value=r.page;title.value=r.title;body.value=r.body;image.value=r.image;position.value=r.position;published.checked=r.published;save.textContent='حفظ التعديلات';form.scrollIntoView({block:'start'})}
- function render(){list.replaceChildren();for(const r of rows.filter(r=>(r.title+' '+r.category+' '+r.page).includes(search.value))){const a=el('article','',{class:'cms-entry'});a.append(el('h3',r.title),el('p',r.category+' · '+r.page+' · '+(r.published?'منشور':'مسودة')),button('تعديل',()=>edit(r)),button('حذف',async()=>{if(!confirm('حذف هذا العنصر؟'))return;try{await db.cms('DELETE','id=eq.'+r.id,undefined,true);await load();out.textContent='تم الحذف'}catch(e){showError(out,e)}}));list.append(a)}if(!list.children.length)list.append(el('p','لا توجد عناصر مطابقة.'))}
- async function load(){rows=await db.cms('GET','select=*&order=position.asc,updated_at.desc',undefined,true);render()}
- form.append(label('التصنيف',category),label('صفحة العرض',page),label('العنوان',title),label('المحتوى',body),label('صورة من ملفات الموقع',image),label('ترتيب العرض',position),label('نشر للزوار',published),save,button('إضافة جديد / إلغاء التعديل',reset),button('معاينة النص',()=>{const d=el('div');d.append(el('h3',title.value),el('p',body.value));out.replaceChildren(d)}));p.append(form,out,search,list);search.addEventListener('input',render);
- form.addEventListener('submit',async e=>{e.preventDefault();if(published.checked&&!confirm('نشر المحتوى للجمهور؟'))return;save.disabled=true;try{const data={category:category.value,page:page.value,title:title.value.trim(),body:body.value.trim(),image:image.value.trim(),position:Number(position.value||0),published:published.checked,updated_at:new Date().toISOString()};await db.cms(id?'PATCH':'POST',id?'id=eq.'+id:'',data,true);reset();await load();out.textContent='تم الحفظ في قاعدة البيانات'}catch(e){showError(out,e)}finally{save.disabled=false}});
+ let offset=0,seq=0,stamp='',debounce;
+ const view=select([['false','المحتوى الحالي'],['true','الأرشيف']]),prev=button('السابق',()=>load(offset-20)),next=button('التالي',()=>load(offset+20));
+ function render(){
+  list.replaceChildren();
+  for(const r of rows){
+   const a=el('article','',{class:'cms-entry'});
+   a.append(el('h3',r.title),el('p',r.category+' · '+r.page+' · '+(r.archived?'مؤرشف':r.published?'منشور':'مسودة')));
+   if(!r.archived)a.append(button('تعديل',()=>{stamp=r.updated_at;edit(r)}),button('نسخ كمسودة',()=>{edit(r);id=null;published.checked=false;save.textContent='حفظ نسخة'}));
+   a.append(button(r.archived?'استعادة كمسودة':'أرشفة',async()=>{
+    if(!confirm('تأكيد تغيير حالة الأرشفة؟'))return;
+    try{await db.cms('PATCH','id=eq.'+r.id+'&updated_at=eq.'+encodeURIComponent(r.updated_at),{archived:!r.archived,published:false},true);if(id===r.id)reset();await load(0);out.textContent='تم تحديث الأرشيف'}catch(e){showError(out,e)}
+   }));list.append(a)
+  }
+  if(!list.children.length)list.append(el('p','لا توجد عناصر مطابقة.'))
+ }
+ async function load(i=0){
+  const n=++seq;prev.disabled=next.disabled=true;
+  try{const q=encodeURIComponent(search.value.replace(/[^a-zA-Z0-9ء-ي ]/g,'').trim());
+   const result=await db.cms('GET','select=*&archived=eq.'+view.value+'&order=position.asc,updated_at.desc,id.asc&limit=20&offset='+i+(q?'&or=(title.ilike.*'+q+'*,category.ilike.*'+q+'*,page.ilike.*'+q+'*)':''),undefined,true);
+   if(n!==seq)return;offset=i;rows=result;prev.disabled=i===0;next.disabled=rows.length<20;render()
+  }catch(e){showError(out,e)}
+ }
+ view.onchange=()=>load();search.oninput=()=>{clearTimeout(debounce);debounce=setTimeout(()=>load(),300)};
+  form.append(label('التصنيف',category),label('صفحة العرض',page),label('العنوان',title),label('المحتوى',body),label('صورة من ملفات الموقع',image),label('ترتيب العرض',position),label('نشر للزوار',published),save,button('إضافة جديد / إلغاء التعديل',reset),button('معاينة النص',()=>{const d=el('div');d.append(el('h3',title.value),el('p',body.value));out.replaceChildren(d)}));p.append(form,out,search,view,list,prev,next);
+ form.addEventListener('submit',async e=>{e.preventDefault();if(role!=='manager'&&published.checked){out.textContent='النشر يتطلب اعتماد المدير';return}if(published.checked&&!confirm('نشر المحتوى للجمهور؟'))return;save.disabled=true;try{const data={category:category.value,page:page.value,title:title.value.trim(),body:body.value.trim(),image:image.value.trim(),position:Number(position.value||0),published:published.checked,updated_at:new Date().toISOString()};await db.cms(id?'PATCH':'POST',id?'id=eq.'+id+'&updated_at=eq.'+encodeURIComponent(stamp):'',data,true);reset();await load();out.textContent='تم الحفظ في قاعدة البيانات'}catch(e){showError(out,e)}finally{save.disabled=false}});
  try{const pages=await secureRPC('am_web_admin_pages');page.replaceChildren(...pages.map(x=>el('option',x.label,{value:x.page_key})));await load()}catch(e){showError(out,e)}
 }
 login();
