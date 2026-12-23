@@ -1,9 +1,0 @@
-CREATE TABLE IF NOT EXISTS records (
- bucket TEXT NOT NULL,
- id TEXT NOT NULL,
- payload TEXT NOT NULL,
- created BIGINT NOT NULL,
- PRIMARY KEY(bucket,id)
-);
-CREATE INDEX IF NOT EXISTS records_created ON records(bucket,created);
-CREATE TABLE IF NOT EXISTS limits (id TEXT PRIMARY KEY, n INTEGER NOT NULL, expires BIGINT NOT NULL);
